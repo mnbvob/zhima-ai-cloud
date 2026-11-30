@@ -97,7 +97,6 @@
 /* 导航内所有入口统一收进暖色体系（覆盖原有内联绿/橙硬编码） */
 .nav a.nav-lab,
 .nav a.nav-onekey,
-.nav a.nav-dl,
 .nav a.nav-auto,
 .nav a.nav-keypad {
   border-color: var(--acc-line) !important;
@@ -107,7 +106,6 @@
 }
 .nav a.nav-lab:hover,
 .nav a.nav-onekey:hover,
-.nav a.nav-dl:hover,
 .nav a.nav-auto:hover,
 .nav a.nav-keypad:hover {
   background: linear-gradient(145deg, #f0d190, #c99a49) !important;
@@ -302,13 +300,6 @@
   margin-top: 4px;
   line-height: 1.4;
 }
-/* 下载中心卡：鎏金描边突出 */
-.welcome .quick.dl-center {
-  border-color: var(--acc-line) !important;
-  background: linear-gradient(180deg, rgba(214,164,84,.16), rgba(214,164,84,.04)) !important;
-}
-.welcome .quick.dl-center .qt { color: var(--acc) !important; }
-
 /* ---------- 9. 输入栏 ---------- */
 .composer {
   background: rgba(11, 9, 7, .55);

@@ -1,9 +1,9 @@
-# 芝麻锤AI · 容器镜像（用于 Hugging Face Spaces / Koyeb / Render / 任意 Docker 平台）
+# 芝麻锤AI · 容器镜像（用于魔搭创空间 / Hugging Face Spaces / 任意 Docker 平台）
 # 构建：docker build -t zhima .
-# 运行：docker run -p 8088:8088 -e PORT=8088 zhima
+# 运行：docker run -p 7860:7860 -e PORT=7860 zhima
 #
 # 说明：
-#  - HF Spaces 的 Docker SDK 要求应用监听 7860，故默认 PORT=7860；
+#  - 魔搭创空间与 HF Spaces 的 Docker SDK 都要求应用监听 7860，故默认 PORT=7860；
 #    其它平台可用 -e PORT=8088 覆盖。
 #  - 采用清华 pip 镜像 + 超时/重试，避免全新环境构建时卡在联网。
 #  - 本地 7B 模型与 QQ 机器人凭证非必需：缺失时自动跳过，
@@ -36,8 +36,8 @@ RUN mkdir -p storage games data media logs && \
 HEALTHCHECK --interval=30s --timeout=6s --start-period=25s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:'+__import__('os').environ.get('PORT','8091')+'/health',timeout=4).status==200 else 1)" || exit 1
 
-# 应用监听内部端口（由 nginx 服务反代）；nginx 暴露 8090
-EXPOSE 8091
+# 应用监听 7860（魔搭/HF Docker SDK 要求）；gunicorn.conf.py 从 PORT 环境变量读取
+EXPOSE 7860
 
-# 生产级 ASGI：gunicorn 多 worker + uvicorn worker（nginx 在前端反代）
+# 生产级 ASGI：gunicorn 多 worker + uvicorn worker
 CMD ["gunicorn", "-c", "gunicorn.conf.py", "app:app"]

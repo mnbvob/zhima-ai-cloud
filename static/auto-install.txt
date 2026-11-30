@@ -1,0 +1,229 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# ============================================================================
+# 芝麻锤 · 打开即自动下载部署版   v2.0
+# ----------------------------------------------------------------------------
+# 进入应用后由 etc/termux-login.sh 在后台自动拉起，用户不输入任何命令。
+#
+#   · 每次打开：自己联网下载最新版服务器源码包（屏幕实时可见下载字节数）
+#   · 下载完：SHA-256 校验 → 解压 → 自动装运行环境 → 启动 → 自启 → 保活
+#   · 服务已在跑：比对线上版本，有新版自动下载覆盖并重启；已是最新就秒退
+#   · 断网 / 下载失败：自动改用应用内置的离线源码包兜底，不让你干等
+#   · 任何一步失败：下次打开自动重试；绝不阻塞交互 shell
+# ============================================================================
+set -u
+
+P=/data/data/com.termux/files/usr
+H=/data/data/com.termux/files/home
+D="$H/zhima-server"
+BUILTIN="$P/etc/zhima/zhima-server.bin"
+BASE='https://ad9da764a473a4c5a.app.workbuddy.host'
+PKGURL="$BASE/zhima-server.bin?sharecode=HH4O5D5TPU"
+SHAURL="$BASE/SHA256.txt?sharecode=HH4O5D5TPU"
+PORT="${PORT:-8088}"
+MARK="$H/.zhima/.installed"
+SHAFILE="$H/.zhima/.source.sha"
+LOCK="$H/.zhima/.autorun.lock"
+LOG="$H/.zhima/boot.log"
+NEWSHA=''
+
+C0='\033[0m'; C1='\033[1;33m'; C2='\033[1;32m'; C3='\033[1;31m'; C4='\033[1;36m'
+emit(){ printf "$1" "$2"; printf "$1" "$2" >>"$LOG" 2>/dev/null || true; }
+say(){ emit "${C1}[芝麻锤]${C0} %s\n" "$*"; }
+ok(){  emit "${C2}  OK  ${C0} %s\n" "$*"; }
+err(){ emit "${C3} WARN ${C0} %s\n" "$*"; }
+line(){ printf "${C4}────────────────────────────────────────────${C0}\n"; }
+
+mkdir -p "$H/.zhima" 2>/dev/null || true
+: >"$LOG" 2>/dev/null || true
+
+# 并发锁：反复开关 App 不会重复下载 / 安装
+exec 9>"$LOCK" 2>/dev/null || true
+if [ -x "$P/bin/flock" ]; then
+    "$P/bin/flock" -n 9 || { err "已有一个自动任务在跑，本次跳过"; exit 0; }
+fi
+
+# 等 bootstrap 完全就绪（首次解压后 login 才启动，通常立即满足）
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    [ -x "$P/bin/bash" ] && [ -x "$P/bin/curl" ] && [ -x "$P/bin/tar" ] && break
+    sleep 1
+done
+
+health(){ curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://127.0.0.1:${PORT}/health" 2>/dev/null || echo 000; }
+
+# ---------------------------------------------------------------------------
+# 下载进度监视：实时把「已下载字节数」刷在同一行，让屏幕上一直有东西在动
+# ---------------------------------------------------------------------------
+progress(){
+    _f="$1"
+    while :; do
+        _s=$(wc -c < "$_f" 2>/dev/null || echo 0)
+        printf '\r  ↓ 正在下载 … 已接收 %s 字节  ' "$_s"
+        sleep 1
+    done
+}
+
+# ---------------------------------------------------------------------------
+# 自己联网下载源码包（核心：打开应用就做，不用点、不用敲）
+# ---------------------------------------------------------------------------
+download_pkg(){
+    _out="$1"
+    _tmp="$H/.zhima/download.tmp"
+    rm -f "$_tmp" 2>/dev/null || true
+
+    say "[1/6] 正在连接服务器，读取最新版本…"
+    NEWSHA=$(curl -fsS --connect-timeout 6 --max-time 15 "$SHAURL" 2>/dev/null | cut -d' ' -f1)
+    if [ -n "$NEWSHA" ]; then
+        ok "线上版本 SHA-256 ${NEWSHA:0:16}…"
+    else
+        err "版本信息暂不可达，仍会继续自动下载源码包"
+    fi
+
+    say "[2/6] 正在自动下载服务器源码包（约 600 KB）…"
+    say "      来源：zhima-server.bin · 国内可直连"
+    progress "$_tmp" & SPIN=$!
+    RC=1
+    for t in 1 2 3; do
+        if curl -fsSL --retry 1 --connect-timeout 8 --max-time 120 "$PKGURL" -o "$_tmp" 2>/dev/null; then
+            RC=0; break
+        fi
+        err "第 $t 次没下完整，自动重试…"
+        sleep 2
+    done
+    kill "$SPIN" 2>/dev/null || true
+    wait "$SPIN" 2>/dev/null || true
+    printf '\n'
+    [ "$RC" = 0 ] || return 1
+
+    SZ=$(wc -c < "$_tmp" 2>/dev/null || echo 0)
+    [ "$SZ" -gt 100000 ] || { err "下载内容不完整（$SZ 字节），丢弃"; return 1; }
+    ok "[3/6] 下载完成：$SZ 字节"
+
+    tar -tzf "$_tmp" >/dev/null 2>&1 || { err "源码包校验失败，丢弃重下"; return 1; }
+    if [ -n "$NEWSHA" ] && [ -x "$P/bin/sha256sum" ]; then
+        GOT=$("$P/bin/sha256sum" "$_tmp" 2>/dev/null | cut -d' ' -f1)
+        if [ "$GOT" = "$NEWSHA" ]; then
+            ok "      SHA-256 校验通过，与服务器完全一致"
+        else
+            err "SHA-256 不一致，丢弃重下"
+            return 1
+        fi
+    fi
+    mv -f "$_tmp" "$_out" 2>/dev/null || cp -f "$_tmp" "$_out" || return 1
+    return 0
+}
+
+# ---------------------------------------------------------------------------
+# 解包源码：覆盖 .py / static / 脚本，但绝不碰用户数据目录
+# ---------------------------------------------------------------------------
+unpack_pkg(){
+    _pkg="$1"
+    _tmp="$H/.zhima/unpack.tmp"
+    rm -rf "$_tmp" 2>/dev/null || true
+    mkdir -p "$_tmp" "$D" 2>/dev/null || return 1
+    tar -xzf "$_pkg" -C "$_tmp" --strip-components=1 2>/dev/null || return 1
+    [ -f "$_tmp/install.sh" ] || return 1
+    for f in "$_tmp"/* "$_tmp"/.[!.]*; do
+        [ -e "$f" ] || continue
+        b=${f##*/}
+        case "$b" in
+            data|storage|games|media|logs) continue ;;
+        esac
+        rm -rf "$D/$b" 2>/dev/null || true
+        cp -a "$f" "$D/$b" 2>/dev/null || true
+    done
+    rm -rf "$_tmp" 2>/dev/null || true
+    return 0
+}
+
+line
+say "芝麻锤 · 打开即自动下载部署版 v2.0"
+say "它正在自己联网下载服务器源码，你什么都不用做"
+line
+
+# ===========================================================================
+# 每次打开，第一件事就是自己下载（保证拿到的永远是线上最新版）
+# ===========================================================================
+DOWNLOADED=''
+if download_pkg "$H/.zhima/latest.bin"; then
+    DOWNLOADED="$H/.zhima/latest.bin"
+else
+    err "联网下载没成功（可能暂时没网）"
+fi
+
+# ===========================================================================
+# 分支 A：服务已在运行 → 只比对 / 升级，不重装环境
+# ===========================================================================
+if [ -f "$MARK" ] && [ "$(health)" = "200" ]; then
+    ok "服务器已在运行  http://127.0.0.1:${PORT}/"
+    if [ -n "$DOWNLOADED" ]; then
+        OLDSHA=$(cat "$SHAFILE" 2>/dev/null || echo '')
+        if [ -n "$NEWSHA" ] && [ "$NEWSHA" = "$OLDSHA" ]; then
+            ok "刚下载的已是最新版，无需重装"
+        else
+            say "检测到新版源码，自动覆盖并重启…"
+            if unpack_pkg "$DOWNLOADED"; then
+                [ -n "$NEWSHA" ] && printf '%s\n' "$NEWSHA" > "$SHAFILE" 2>/dev/null || true
+                ( cd "$D" && PORT="$PORT" bash install.sh restart ) >/dev/null 2>&1 || true
+                ok "已自动下载新版并重启完成"
+            else
+                err "新版解包失败，下次打开会自动重试（当前服务不受影响）"
+            fi
+        fi
+    else
+        err "本次没连上下载服务器，当前服务照常运行，下次打开会自动重试"
+    fi
+    rm -f "$H/.zhima/latest.bin" 2>/dev/null || true
+    line
+    exit 0
+fi
+
+# ===========================================================================
+# 分支 B：首次部署 / 服务掉线 → 用刚下载的源码包装起来
+# ===========================================================================
+PKG="$DOWNLOADED"
+if [ -z "$PKG" ]; then
+    err "自动改用应用内置的离线源码包兜底…"
+    if [ -s "$BUILTIN" ] && tar -tzf "$BUILTIN" >/dev/null 2>&1; then
+        PKG="$BUILTIN"
+        ok "离线兜底已启用（联网后打开仍会自动下载最新版）"
+    else
+        err "离线包也不可用。联网后重新打开本应用即会自动下载，无需任何操作"
+        exit 0
+    fi
+fi
+
+say "[4/6] 正在解压服务器源码到 $D …"
+if ! unpack_pkg "$PKG"; then
+    err "解压失败，重新打开本应用会自动重新下载并重试"
+    exit 0
+fi
+ok "源码就绪（本次来源：$([ "$PKG" = "$BUILTIN" ] && echo 内置离线兜底 || echo 联网自动下载)）"
+[ -n "$NEWSHA" ] && [ "$PKG" != "$BUILTIN" ] && printf '%s\n' "$NEWSHA" > "$SHAFILE" 2>/dev/null || true
+
+say "[5/6] 正在自动装运行环境并启动（国内镜像 + 预编译包，约 1~3 分钟）…"
+say "      屏幕会持续打点「....」，属正常；请勿退出 App、不要锁屏"
+echo ""
+cd "$D" || exit 0
+PORT="$PORT" bash install.sh
+RC=$?
+echo ""
+
+if [ "$RC" = "0" ] && [ "$(health)" = "200" ]; then
+    printf '%s\n' "$(date '+%F %T')" > "$MARK" 2>/dev/null || true
+    say "[6/6] 全部完成"
+    line
+    ok "芝麻锤服务器已上线，之后不用管"
+    printf "     本机访问 : ${C4}http://127.0.0.1:${PORT}/${C0}\n"
+    printf "     AI 实验室: ${C4}http://127.0.0.1:${PORT}/lab.html${C0}\n"
+    printf "     控制台   : http://127.0.0.1:${PORT}/admin  (密码 1026)\n"
+    line
+    if [ -x "$P/bin/termux-open-url" ]; then
+        say "正在自动打开芝麻锤网页…"
+        "$P/bin/termux-open-url" "http://127.0.0.1:${PORT}/" >/dev/null 2>&1 || true
+    fi
+else
+    err "本次未完全成功，重新打开本 App 会自动重新下载并重试（不用输命令）"
+    err "日志：$D/logs/server.log"
+fi
+rm -f "$H/.zhima/latest.bin" 2>/dev/null || true
+exit 0

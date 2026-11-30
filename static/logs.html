@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fff8ef" />
+<title>芝麻锤 · 网站日志</title>
+<style>
+  :root{
+    --bg:#fff8ef; --card:#fff; --ink:#241a10; --sub:#6b5b49; --line:#efe3d3;
+    --brand:#e2621c; --brand2:#ff8a3d; --ok:#1f9d55; --okbg:#eaf8ef;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Huawei Sans","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(900px 460px at 50% -160px,#ffe1bd 0%,rgba(255,225,189,0) 70%);
+    padding:0 0 46px;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:32px 18px 0}
+  .ok{display:inline-flex;align-items:center;gap:9px;background:var(--okbg);color:#146c3a;
+    border:1px solid #c9ecd6;padding:9px 16px;border-radius:999px;font-size:15px;font-weight:700}
+  .ok .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);
+    box-shadow:0 0 0 4px rgba(31,157,85,.16);animation:bp 2.2s ease-in-out infinite}
+  @keyframes bp{0%,100%{opacity:1}50%{opacity:.45}}
+  h1{font-size:32px;line-height:1.3;margin:24px 0 8px;font-weight:800;letter-spacing:.5px}
+  .lead{font-size:16px;line-height:1.85;color:var(--sub);margin:0 0 22px}
+
+  .stats{display:flex;gap:10px;margin:0 0 18px}
+  .stats div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:14px 10px;text-align:center;min-width:0}
+  .stats b{display:block;font-size:24px;font-weight:800;color:var(--brand);line-height:1.3}
+  .stats span{display:block;font-size:12px;color:var(--sub);margin-top:4px}
+
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+  .bar h2{font-size:18px;margin:0;font-weight:800}
+  .refresh{border:1px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+  .refresh:active{background:#fff1e3}
+
+  .list{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);
+    font-size:15px;line-height:1.5}
+  .row:last-child{border-bottom:0}
+  .row .t{flex:none;width:64px;color:var(--sub);font-size:13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .row .p{flex:1;min-width:0;font-weight:700;word-break:break-all}
+  .row .m{flex:none;font-size:12px;color:var(--sub);text-align:right}
+  .row .m i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:5px}
+  .row .m.bad i{background:#e2621c}
+  .empty{padding:26px 18px;text-align:center;color:var(--sub);font-size:15px;line-height:1.8}
+
+  .note{margin-top:20px;font-size:14px;line-height:1.9;color:var(--sub);
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+  .note b{color:var(--ink)}
+  .back{display:block;text-align:center;margin-top:20px;color:var(--brand);font-size:15px;font-weight:700;text-decoration:none}
+  .foot{text-align:center;font-size:12px;color:#a89a89;margin-top:26px;line-height:1.8}
+
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#171310;--card:#211b16;--ink:#f6ece0;--sub:#b8a794;--line:#39302a;--okbg:#16281d}
+    body{background-image:radial-gradient(900px 460px at 50% -160px,#4a2c14 0%,rgba(74,44,20,0) 70%)}
+    .list,.stats div,.note,.refresh{background:#211b16}.ok{color:#7fe0a5;border-color:#2a5238}
+  }
+  @media (max-width:380px){
+    .wrap{padding:28px 14px 0}h1{font-size:28px}
+    .stats b{font-size:20px}.row{gap:7px;padding:11px 12px}
+    .row .t{width:58px;font-size:12px}.row .p{font-size:14px}.row .m{font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="ok"><span class="dot"></span><span id="state">网站日志 · 不用登录，打开就能看</span></div>
+
+  <h1>谁来看过，一目了然</h1>
+  <p class="lead">以前它藏在要登录的后台、还是英文的，所以你一直看不到。这一页全是中文，打开就能看，每 15 秒自己更新。</p>
+
+  <div class="stats">
+    <div><b id="today">—</b><span>今天打开次数</span></div>
+    <div><b id="count">—</b><span>最近记录</span></div>
+    <div><b id="upd">—</b><span>更新时间</span></div>
+  </div>
+
+  <div class="bar">
+    <h2>访问记录</h2>
+    <button class="refresh" id="refresh">刷新一下</button>
+  </div>
+  <div class="list" id="list"><div class="empty">正在读日志…</div></div>
+
+  <div class="note">
+    这里记的是 <b>网站被打开的记录</b>：几点、打开了哪一页、手机还是电脑。<br />
+    样式、图片这类零碎请求不列进来，看着清爽。<b>没有记录也不代表坏了</b>，只是这会儿还没人打开。
+  </div>
+
+  <a class="back" id="back" href="#">回到一键入口</a>
+  <div class="foot">不用登录 · 不用懂英文 · 剩下的都交给我</div>
+
+</div>
+<script>
+  (function(){
+    var sc = 'HH4O5D5TPU';
+    try{ sc = new URLSearchParams(location.search).get('sharecode') || sc; }catch(e){}
+    document.getElementById('back').href =
+      'https://ad9da764a473a4c5a.app.workbuddy.host/start.html?sharecode=' + encodeURIComponent(sc);
+
+    function esc(s){
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+      });
+    }
+    function render(d){
+      var items = d.items || [];
+      document.getElementById('today').textContent = d.today == null ? '—' : d.today;
+      document.getElementById('count').textContent = items.length;
+      document.getElementById('upd').textContent = (d.updated || '').slice(11, 16) || '—';
+      var box = document.getElementById('list');
+      if(!items.length){
+        box.innerHTML = '<div class="empty">还没有访问记录。<br>打开一次页面，这里马上就有了。</div>';
+        return;
+      }
+      box.innerHTML = items.map(function(x){
+        var bad = x.s !== '正常' && x.s !== '跳转';
+        return '<div class="row">' +
+          '<span class="t">' + esc(x.t) + '</span>' +
+          '<span class="p">' + esc(x.p) + '</span>' +
+          '<span class="m' + (bad ? ' bad' : '') + '"><i></i>' + esc(x.f) + ' · ' + esc(x.s) + '</span>' +
+        '</div>';
+      }).join('');
+    }
+    function load(){
+      var u = '/weblog.txt?sharecode=' + encodeURIComponent(sc) + '&t=' + Date.now();
+      fetch(u, {cache:'no-store'})
+        .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(render)
+        .catch(function(){
+          document.getElementById('list').innerHTML =
+            '<div class="empty">日志暂时没读到，稍等一下会自动重试。</div>';
+        });
+    }
+    document.getElementById('refresh').addEventListener('click', load);
+    load();
+    setInterval(load, 15000);
+  })();
+</script>
+</body>
+</html>

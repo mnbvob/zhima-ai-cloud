@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0d0b09" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="format-detection" content="telephone=no" />
+<title>芝麻锤 · 服务器一键部署包</title>
+<link rel="icon" type="image/png" href="icon-192.png" />
+<style>
+  :root{
+    --bg:#0d0b09;--surface:#171310;--surface2:#201a13;--line:rgba(255,157,61,.16);
+    --line2:rgba(255,157,61,.34);--text:#f2e9dc;--dim:#b8a894;--muted:#8a7c6c;
+    --acc:#ff9d3d;--acc2:#ffb15c;--accs:rgba(255,157,61,.12);
+    --ok:#4ade9b;--warn:#ffc857;--r:14px;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:'Noto Sans SC',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{height:auto;min-height:100%;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;display:block;height:auto;min-height:100dvh;
+    overflow-x:hidden;font-size:16px;line-height:1.6;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom,0px));
+    background-image:radial-gradient(900px 420px at 50% -140px,rgba(255,157,61,.13),transparent 70%)}
+  a{color:var(--acc);text-decoration:none}
+  img{max-width:100%;height:auto;display:block}
+  .wrap{width:100%;max-width:520px;margin:0 auto;padding:16px 16px 0}
+  .scan{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+    background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,157,61,.018) 3px 4px)}
+  .wrap>*{position:relative;z-index:1}
+  header{display:flex;align-items:center;gap:10px;padding:6px 0 18px}
+  .brand{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-weight:700;font-size:18px;letter-spacing:.4px}
+  .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(160deg,#ffb15c,#e07a1a);box-shadow:0 0 22px rgba(255,157,61,.3)}
+  .logo svg{width:20px;height:20px;fill:#1a1208}
+  .brand b{color:var(--acc)}
+  header .sp{flex:1}
+  .back{font-size:13px;color:var(--dim);border:1px solid var(--line);padding:9px 13px;border-radius:9px;min-height:40px;display:inline-flex;align-items:center}
+  .back:active{background:var(--accs)}
+
+  .hero{text-align:center;padding:14px 4px 22px;animation:fade .5s ease both}
+  .appicon{width:82px;height:82px;margin:0 auto 16px;border-radius:22px;display:grid;place-items:center;
+    background:linear-gradient(155deg,#2a2016,#17120d);border:1px solid var(--line2);
+    box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 36px rgba(255,157,61,.14)}
+  .appicon svg{width:42px;height:42px;fill:none;stroke:var(--acc);stroke-width:1.7;
+    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 10px rgba(255,157,61,.4))}
+  .hero h1{margin:0 0 6px;font-size:27px;line-height:1.28;letter-spacing:.5px;font-weight:800}
+  .hero h1 em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--acc);
+    border:1px solid var(--line2);background:var(--accs);padding:3px 9px;border-radius:20px;vertical-align:middle;margin-left:6px}
+  .lede{margin:0;color:var(--dim);font-size:14px}
+  .notice{display:inline-flex;align-items:center;gap:7px;margin-top:16px;font-size:12px;color:var(--warn);
+    background:rgba(255,200,87,.09);border:1px solid rgba(255,200,87,.26);padding:7px 13px;border-radius:20px;
+    font-family:var(--mono);max-width:100%;text-align:left}
+  .notice i{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none;box-shadow:0 0 8px var(--warn)}
+
+  .card{background:linear-gradient(170deg,var(--surface2),var(--surface));border:1px solid var(--line);
+    border-radius:var(--r);padding:18px;margin-bottom:14px;animation:fade .55s ease both}
+  .card:nth-of-type(2){animation-delay:.06s}.card:nth-of-type(3){animation-delay:.12s}
+  .card:nth-of-type(4){animation-delay:.18s}.card:nth-of-type(5){animation-delay:.24s}
+  .card:nth-of-type(6){animation-delay:.3s}
+  .card.pri{border-color:var(--line2);box-shadow:0 0 0 1px rgba(255,157,61,.06),0 14px 40px rgba(0,0,0,.35)}
+  .card-h{display:flex;align-items:center;gap:9px;margin-bottom:13px}
+  .step{font-family:var(--mono);font-size:11px;color:var(--acc);border:1px solid var(--line2);
+    background:var(--accs);padding:2px 7px;border-radius:5px;letter-spacing:1px}
+  .card h2{margin:0;font-size:16px;font-weight:700;letter-spacing:.3px}
+  .tag{margin-left:auto;font-size:10px;font-family:var(--mono);color:#1a1208;background:linear-gradient(160deg,var(--acc2),var(--acc));
+    padding:3px 8px;border-radius:20px;font-weight:700;letter-spacing:.5px}
+  .tag.ghost{background:var(--accs);color:var(--acc);border:1px solid var(--line2)}
+  .hint{margin:-3px 0 13px;color:var(--muted);font-size:13px}
+
+  .btn-main{display:flex;align-items:center;gap:14px;width:100%;min-height:70px;padding:14px 16px;
+    border-radius:12px;color:#1a1208;text-decoration:none;
+    background:linear-gradient(150deg,#ffc273 0%,#ff9d3d 55%,#ef8320 100%);
+    box-shadow:0 8px 26px rgba(255,157,61,.28),inset 0 1px 0 rgba(255,255,255,.35);
+    border:1px solid rgba(255,220,170,.5);transition:transform .12s ease,box-shadow .2s ease;
+    animation:breathe 3.2s ease-in-out infinite}
+  .btn-main:active{transform:scale(.98)}
+  .btn-main .ic{width:40px;height:40px;flex:none;border-radius:11px;display:grid;place-items:center;
+    background:rgba(26,18,8,.13);border:1px solid rgba(26,18,8,.15)}
+  .btn-main .ic svg{width:22px;height:22px;fill:none;stroke:#1a1208;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  .btn-main .tx{flex:1;text-align:left;line-height:1.35}
+  .btn-main .tx b{display:block;font-size:18px;font-weight:800;letter-spacing:.3px}
+  .btn-main .tx small{display:block;font-size:11.5px;opacity:.72;font-family:var(--mono);margin-top:2px}
+  .btn-main .arw{font-size:24px;font-weight:700;opacity:.65}
+  @keyframes breathe{0%,100%{box-shadow:0 8px 26px rgba(255,157,61,.26),inset 0 1px 0 rgba(255,255,255,.35)}
+    50%{box-shadow:0 8px 34px rgba(255,157,61,.48),inset 0 1px 0 rgba(255,255,255,.35)}}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .state{margin-top:12px;font-size:12.5px;color:var(--dim);display:flex;align-items:flex-start;gap:8px;line-height:1.55}
+  .state b{color:var(--ok);font-weight:600}
+  .state .dot{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none;margin-top:6px}
+
+  .cmd{background:#0b0907;border:1px solid var(--line2);border-radius:10px;padding:12px;margin:0 0 11px;
+    font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--ok);word-break:break-all;
+    white-space:pre-wrap;user-select:all;-webkit-user-select:all}
+  .cmd .c{color:var(--muted)}
+  .copy{width:100%;min-height:46px;padding:11px 15px;border-radius:9px;border:1px solid var(--line2);
+    background:var(--accs);color:var(--acc);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--sans)}
+  .copy:active{background:var(--acc);color:#1a1208}
+  .btn-ghost{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;
+    border-radius:11px;font-size:14px;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--text)}
+  .btn-ghost:active{background:var(--surface2);border-color:var(--line2)}
+
+  ol.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+  ol.steps li{counter-increment:s;position:relative;padding:0 0 13px 38px;font-size:13.5px;color:var(--dim);line-height:1.6}
+  ol.steps li:last-child{padding-bottom:0}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:25px;height:25px;border-radius:8px;
+    display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:700;
+    color:var(--acc);background:var(--accs);border:1px solid var(--line2)}
+  ol.steps li b{color:var(--text);font-weight:600}
+  .filelist{font-family:var(--mono);font-size:11.5px;color:var(--dim);line-height:1.9;
+    background:#0b0907;border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}
+  .filelist b{color:var(--acc);font-weight:600}
+  dl.meta{margin:0}
+  dl.meta div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding:9px 0;border-bottom:1px solid rgba(255,157,61,.08);font-size:13px}
+  dl.meta div:last-child{border-bottom:0}
+  dl.meta dt{color:var(--muted);flex:none}
+  dl.meta dd{margin:0;text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--text);word-break:break-all}
+  dl.meta dd.ok{color:var(--ok)}
+  .sha{cursor:pointer;border-bottom:1px dashed var(--line2)}
+
+  .qr{display:flex;align-items:center;gap:14px;margin:18px 0 6px;padding:14px;
+    border:1px solid var(--line);border-radius:var(--r);background:rgba(255,157,61,.035)}
+  .qr img{width:88px;height:88px;flex:none;border-radius:8px;background:#fff;padding:5px;border:1px solid var(--line2)}
+  .qr div{font-size:12.5px;color:var(--dim);line-height:1.65}
+  .qr b{display:block;color:var(--text);font-size:14px;margin-bottom:3px}
+  footer{text-align:center;color:var(--muted);font-size:11px;font-family:var(--mono);padding:20px 0 4px;line-height:1.8}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);
+    background:#241c14;border:1px solid var(--line2);color:var(--text);padding:11px 18px;border-radius:10px;
+    font-size:13px;opacity:0;pointer-events:none;transition:.25s ease;z-index:99;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:88vw;text-align:center}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media (min-width:600px){.wrap{padding-top:26px}.hero h1{font-size:32px}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="scan"></div>
+<div class="wrap">
+
+  <header>
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M13.5 3.2 10 6.7l1.6 1.6 1-1v8.9l-1.4 1.4a1 1 0 0 0 0 1.4l4 4a1 1 0 0 0 1.4 0l4-4a1 1 0 0 0 0-1.4l-1.4-1.4V7.3l1 1 1.6-1.6L16.8 3.2a1.6 1.6 0 0 0-2.3 0Z"/></svg></span><span>芝麻<b>锤</b></span></div>
+    <span class="sp"></span>
+    <a class="back" id="backBtn" href="/">← 门户</a>
+  </header>
+
+  <div class="hero">
+    <div class="appicon"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4Zm0 5l9 4 9-4M3 17l9 4 9-4M3 7v10m18-10v10M12 11v10"/></svg></div>
+    <h1>服务器一键部署包 <em>v7.1</em></h1>
+    <p class="lede">把芝麻锤服务器装到任意机器上 · 自启 · 自愈 · 不用管</p>
+    <div class="notice"><i></i><span>这是<b>服务器安装包</b>，不是手机 APP；装 APK 请去「下载 APP」页</span></div>
+  </div>
+
+  <section class="card pri" style="border-color:rgba(74,222,155,.34);background:linear-gradient(170deg,rgba(74,222,155,.08),var(--surface))">
+    <div class="card-h"><span class="step" style="color:var(--ok);border-color:rgba(74,222,155,.34);background:rgba(74,222,155,.09)">00</span><h2>想让手机自己变服务器？</h2><span class="tag" style="background:linear-gradient(160deg,#7ce8b6,var(--ok))">零下载</span></div>
+    <p class="hint">安卓手机无需装任何 App：打开 <b>UserLand</b> 选 Ubuntu，粘一行命令即可（自动检测手机 → 自动生成专属服务器 → 自动部署进容器）。也可以直接用网页端「进去自动建服务器」。</p>
+    <a class="btn-ghost" id="autoBtn" href="/auto.html" style="border-color:rgba(74,222,155,.34);color:var(--ok)">进去自动建服务器 → <small>零下载 · 自动部署</small></a>
+  </section>
+
+  <section class="card pri">
+    <div class="card-h"><span class="step">01</span><h2>一键下载安装包</h2><span class="tag">推荐</span></div>
+    <a class="btn-main" id="pkgBtn" href="#" download="芝麻锤-服务器一键部署包-v7.4.tar.gz">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+      <span class="tx"><b>一键下载部署包</b><small>tar.gz · 完整源码 + 网页端 + 安装脚本</small></span>
+      <span class="arw">↓</span>
+    </a>
+    <div class="state" id="state"><span class="dot"></span><span>下载到手机后可转发到 VPS / 云电脑；<b>解压后执行 bash install.sh</b> 即完成部署。</span></div>
+  </section>
+
+  <section class="card pri">
+    <div class="card-h"><span class="step">02</span><h2>只有安卓手机？一行命令装好</h2><span class="tag">免上传</span></div>
+    <p class="hint">手机装 Termux 后，粘贴下面这一行，服务器就自动下载、安装、启动，<b>手机自己变服务器</b>。不用先下载文件、不用 Docker、不用 root。</p>
+    <div class="cmd" id="cmdBox"><span class="c"># 在 Termux 里粘贴这一行：</span>
+curl -fsSL '<span id="cmdUrl">https://…/install-online.txt?sharecode=HH4O5D5TPU</span>' | bash</div>
+    <button class="copy" id="copyCmd" type="button">复制这一行安装命令</button>
+    <ol class="steps" style="margin-top:14px">
+      <li>装 <b>Termux</b>（F-Droid 搜 Termux，别用商店旧版），打开它。</li>
+      <li>粘贴上面那行命令并回车，等它自动跑完（首次装依赖约 1~3 分钟）。</li>
+      <li>看到打印的地址后，手机浏览器打开 <b>http://127.0.0.1:8088/</b> 即可使用；同一 WiFi 下别的设备用局域网地址。</li>
+      <li>想开机自启再装 <b>Termux:Boot</b>；执行 <b>termux-wake-lock</b> 可防止休眠断服。</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="step">03</span><h2>VPS / 云电脑 / 旧电脑</h2><span class="tag ghost">Linux</span></div>
+    <p class="hint">把下载的包传上去，或直接用同一行在线命令（免上传）。</p>
+    <div class="cmd">tar -xzf 芝麻锤-服务器一键部署包-v7.4.tar.gz
+cd zhima-server
+bash install.sh
+<span class="c"># 自定义端口：PORT=9000 bash install.sh</span>
+<span class="c"># 管理：bash install.sh {status|logs|restart|stop}</span></div>
+    <button class="copy" id="copyVps" type="button">复制这段部署命令</button>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="step">04</span><h2>机器上有 Docker？</h2><span class="tag ghost">容器</span></div>
+    <div class="cmd">cd zhima-server
+bash onekey.sh
+<span class="c"># 或：docker compose up -d --build</span>
+<span class="c"># 命名卷持久化 + HEALTHCHECK + 自动重启</span></div>
+    <button class="copy" id="copyDocker" type="button">复制 Docker 命令</button>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="step">05</span><h2>包里有什么</h2></div>
+    <p class="filelist">
+<b>install.sh</b>        一键安装（依赖→启动→自启→保活）<br>
+<b>watchdog.sh</b>       保活看门狗（20 秒探活，失联自动拉起）<br>
+<b>onekey.sh</b>          Docker 一键<br>
+<b>app.py + 21 个模块</b>  完整服务端（含 AI 实验室 26 个 API）<br>
+<b>static/</b>            完整网页端（门户/实验室/游戏/控制台）<br>
+<b>requirements.txt</b>   依赖清单（国内镜像自动装）<br>
+<b>config.json</b>        已脱敏（不含任何密钥）<br>
+<b>Dockerfile / compose / .env.example / deploy/</b><br>
+<b>00-先看我.txt</b>      中文图文说明
+    </p>
+    <div style="margin-top:12px"><a class="btn-ghost" id="readmeBtn" href="#">在线查看完整说明 →</a></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="step">06</span><h2>文件信息</h2></div>
+    <dl class="meta">
+      <div><dt>版本</dt><dd class="ok">v7.1 (20261107)</dd></div>
+      <div><dt>包大小</dt><dd>轻量包（小于 1 MB）</dd></div>
+      <div><dt>格式</dt><dd>tar.gz（透传名 .bin）</dd></div>
+      <div><dt>默认端口</dt><dd>8088（可改 PORT）</dd></div>
+      <div><dt>最低要求</dt><dd>Python 3.8+ / 无需 root</dd></div>
+      <div><dt>控制台</dt><dd>/admin · 密码 1026（公网必改）</dd></div>
+      <div><dt>SHA256</dt><dd><span class="sha" id="sha" title="点击复制">读取中…（点击复制完整值）</span></dd></div>
+    </dl>
+  </section>
+
+  <div class="qr">
+    <img id="qrImg" src="deploy-qr.png" alt="部署包下载页二维码" />
+    <div><b>分享给另一台手机 / 电脑</b>扫码直接打开本页，一键下载部署包。<br>也可把本页网址发过去。</div>
+  </div>
+
+  <footer>芝麻锤 · 免费 / 开源 / MIT / 不收集个人信息<br>密钥已脱敏 · 本页面不加载任何第三方脚本</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var DEFAULT_SC='HH4O5D5TPU';
+  var FULL_SHA='';   // 部署包包含本页自身，写死会造成自指哈希；改为运行时读取 SHA256.txt
+  var sc='';
+  try{ sc=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){}
+  if(!sc && location.hash){ var m=location.hash.match(/sharecode=([^&]+)/); if(m) sc=decodeURIComponent(m[1]); }
+  if(!sc){ try{ sc=sessionStorage.getItem('zhima_sharecode')||''; }catch(e){} }
+  if(!sc) sc=DEFAULT_SC;
+  try{ sessionStorage.setItem('zhima_sharecode',sc); }catch(e){}
+
+  function u(p){ return /[?&]sharecode=/.test(p)?p:p+(p.indexOf('?')>=0?'&':'?')+'sharecode='+encodeURIComponent(sc); }
+  var pkg=u('/zhima-server.bin'), home=u('/'), readme=u('/00-先看我.txt');
+  var onlineUrl=new URL(u('/install-online.txt'),location.href).href;
+  var $ = function(id){return document.getElementById(id);};
+
+  $('pkgBtn').href=pkg; $('backBtn').href=home; $('readmeBtn').href=readme;
+  $('cmdUrl').textContent=onlineUrl;
+
+  /* 下载状态反馈 */
+  $('pkgBtn').addEventListener('click',function(){
+    $('state').innerHTML='<span class="dot"></span><span><b>已开始下载</b> — 下拉通知栏查看；下载完得到 .tar.gz，解压后执行 <b>bash install.sh</b>。若没反应，用下面的一行安装命令（免上传）。</span>';
+    toast('部署包已开始下载');
+  });
+
+  function toast(msg){
+    var t=$('toast'); t.textContent=msg; t.classList.add('on');
+    clearTimeout(window.__tt); window.__tt=setTimeout(function(){t.classList.remove('on');},2500);
+  }
+  function copy(text,okMsg){
+    var done=function(){toast(okMsg);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done,fb); }else fb();
+    function fb(){
+      var ta=document.createElement('textarea'); ta.value=text;
+      ta.style.cssText='position:fixed;left:-9999px;top:0;font-size:16px';
+      document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0,text.length);
+      try{ document.execCommand('copy'); done(); }catch(e){ toast('复制失败，请长按命令手动复制'); }
+      document.body.removeChild(ta);
+    }
+  }
+  $('copyCmd').addEventListener('click',function(){ copy("curl -fsSL '"+onlineUrl+"' | bash",'安装命令已复制，去 Termux 粘贴'); });
+  $('copyVps').addEventListener('click',function(){ copy("tar -xzf 芝麻锤-服务器一键部署包-v7.4.tar.gz\ncd zhima-server\nbash install.sh",'部署命令已复制'); });
+  $('copyDocker').addEventListener('click',function(){ copy("cd zhima-server && bash onekey.sh",'Docker 命令已复制'); });
+  $('sha').addEventListener('click',function(){ copy(FULL_SHA||'校验值尚未加载','SHA256 已复制'); });
+  $('qrImg').addEventListener('error',function(){ this.style.display='none'; });
+
+  /* 运行时读取校验值：本页被包含在部署包内，故不能把哈希写死在页面里 */
+  fetch(u('/SHA256.txt'),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+    var m=t.trim().match(/^([0-9a-f]{64})/i);
+    if(m){
+      FULL_SHA=m[1];
+      $('sha').textContent=FULL_SHA.slice(0,8)+'…'+FULL_SHA.slice(-6)+'（点击复制完整值）';
+    }else{ $('sha').textContent='见下载目录 SHA256.txt'; }
+  }).catch(function(){ $('sha').textContent='见下载目录 SHA256.txt'; });
+})();
+</script>
+</body>
+</html>

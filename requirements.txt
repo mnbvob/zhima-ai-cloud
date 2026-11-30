@@ -1,0 +1,18 @@
+# 芝麻锤AI 核心依赖（部署必装）
+fastapi
+uvicorn
+gunicorn            # 生产级 ASGI 进程管理器（多 worker + UvicornWorker），替代开发服务器
+httpx
+websockets
+cryptography
+beautifulsoup4
+pillow
+numpy
+requests            # 联网搜索 / 多模态 HTTP 调用（硬依赖）
+python-multipart    # Starlette 解析 multipart/form-data（/api/upload 必需）
+
+# ===== 可选：多模态（OCR/图片理解/视频理解/文生视频）=====
+# 以下为懒加载，缺失时对应功能优雅降级，不影响主程序启动。
+# pytesseract      # OCR（另需系统安装 tesseract-ocr + 中文字包）
+# openai           # 调用视觉/视频模型（填 key 后启用）
+# moviepy          # 视频处理（文生视频，较重）

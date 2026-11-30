@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>贪吃蛇 · 芝麻锤</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px;gap:12px}
+  h1{font-size:26px;margin:6px 0}
+  .bar{display:flex;gap:10px}.score{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px}.score b{color:#ffb15c}
+  canvas{background:#161a22;border-radius:14px;touch-action:none;width:min(92vw,360px);height:min(92vw,360px)}
+  button{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}
+  .hint{color:#9aa0ab;font-size:13px;text-align:center;line-height:1.6}
+</style>
+<body>
+<h1>🐍 贪吃蛇</h1>
+<div class="bar"><div class="score">得分 <b id="s">0</b></div><div class="score">最高 <b id="best">0</b></div></div>
+<canvas id="c" width="360" height="360"></canvas>
+<button id="btn">开始 / 暂停</button>
+<div class="hint">方向键 / 滑动屏幕 控制方向，吃豆变长。<br>撞墙或咬到自己即结束。</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),SZ=24,COLS=c.width/SZ,ROWS=c.height/SZ;
+let snake,dir,food,score=0,best=+(localStorage.getItem('snakebest')||0),timer=null,running=false,next=null;
+document.getElementById('best').textContent=best;
+function reset(){snake=[{x:8,y:8},{x:7,y:8},{x:6,y:8}];dir={x:1,y:0};next=null;score=0;document.getElementById('s').textContent=0;place();}
+function place(){let e=[];for(let y=0;y<ROWS;y++)for(let xx=0;xx<COLS;xx++)if(!snake.some(s=>s.x===xx&&s.y===y))e.push({x:xx,y});food=e[Math.floor(Math.random()*e.length)];}
+function loop(){const d=next||dir;if((d.x&&d.x===-dir.x)||(d.y&&d.y===-dir.y)){}else dir=d;
+  const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  if(h.x<0||h.y<0||h.x>=COLS||h.y>=ROWS||snake.some(s=>s.x===h.x&&s.y===h.y)){return stop();}
+  snake.unshift(h);if(h.x===food.x&&h.y===food.y){score++;document.getElementById('s').textContent=score;if(score>best){best=score;localStorage.setItem('snakebest',best);document.getElementById('best').textContent=best;}place();}else snake.pop();draw();}
+function draw(){x.clearRect(0,0,c.width,c.height);x.fillStyle='#ff5a3c';x.fillRect(food.x*SZ+3,food.y*SZ+3,SZ-6,SZ-6);
+  snake.forEach((s,i)=>{x.fillStyle=i===0?'#ffb15c':'#27c08a';x.fillRect(s.x*SZ+2,s.y*SZ+2,SZ-4,SZ-4);});}
+function stop(){clearInterval(timer);timer=null;running=false;document.getElementById('btn').textContent='开始';}
+function start(){if(running)return;running=true;document.getElementById('btn').textContent='暂停';timer=setInterval(loop,110);}
+document.getElementById('btn').onclick=()=>running?stop():start();
+addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(m)e.preventDefault(),next={x:m[0],y:m[1]};});
+let sx=0,sy=0;c.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+c.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>20||Math.abs(dy)>20)next=Math.abs(dx)>Math.abs(dy)?{x:dx>0?1:-1,y:0}:{x:0,y:dy>0?1:-1};});
+reset();draw();
+</script>
+
+
+<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->
+<style>
+#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;
+  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);
+  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,"PingFang SC",sans-serif;
+  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);
+  -webkit-tap-highlight-color:transparent}
+#zmGameBack.show{display:inline-flex}
+#zmGameBack:active{transform:scale(.95)}
+</style>
+<a id="zmGameBack" href="/portal.html" title="返回芝麻锤">‹ 返回</a>
+<script>
+(function(){
+  try{
+    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）
+    var b=document.getElementById('zmGameBack'); if(!b) return;
+    var sc=new URLSearchParams(location.search).get('sharecode');
+    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);
+    b.classList.add('show');
+    b.addEventListener('click',function(e){
+      // 有历史记录则优先回退，避免又开一个新页
+      if(history.length>1){ e.preventDefault(); history.back(); }
+    });
+  }catch(_){}
+})();
+</script>
+
+<script src="/gameai.js"></script>

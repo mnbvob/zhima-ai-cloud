@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>芝麻锤 · 控制台</title>
+<style>
+  :root{--bg:#0c0e12;--card:#161a22;--ok:#27c08a;--off:#ff5a3c;--warn:#e6b84a;--txt:#e8eaed;--sub:#9aa0ab;--acc:#ff5a3c;--gold:#e6b84a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"PingFang SC",sans-serif;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  h1{font-size:19px;margin:2px 0 2px} .sub{color:var(--sub);font-size:12px;margin-bottom:14px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  a{color:var(--sub);font-size:12px;text-decoration:none}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .card{background:var(--card);border-radius:14px;padding:14px}
+  .card .t{font-size:12px;color:var(--sub)} .card .v{font-size:18px;font-weight:700;margin-top:4px;word-break:break-all}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600}
+  .on{background:rgba(39,192,138,.15);color:var(--ok)} .off{background:rgba(255,90,60,.15);color:var(--off)} .warn{background:rgba(230,184,74,.15);color:var(--warn)}
+  .err{font-size:11px;color:var(--off);margin-top:6px;word-break:break-all;max-height:48px;overflow:auto}
+  .sec-title{font-size:13px;color:var(--sub);margin:18px 0 8px;font-weight:600}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:13px;font-size:14px;font-weight:600}
+  button.sec{background:#2a2f3a} button.gold{background:var(--gold);color:#1b1305}
+  button:active{transform:scale(.97)}
+  .toggle{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:12px;padding:12px 14px;margin-top:10px}
+  .toggle .lab{font-size:14px} .toggle .desc{font-size:11px;color:var(--sub)}
+  .sw{width:46px;height:26px;border-radius:20px;background:#2a2f3a;position:relative;cursor:pointer;transition:.2s}
+  .sw.on{background:var(--ok)} .sw::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+  .sw.on::after{left:23px}
+  .seg{display:flex;gap:8px;background:var(--card);border-radius:12px;padding:8px;margin-top:10px}
+  .seg button{flex:1;background:#0c0e12;color:var(--sub);padding:10px;border-radius:9px;font-size:13px}
+  .seg button.on{background:var(--gold);color:#1b1305;font-weight:700}
+  .box{background:var(--card);border-radius:14px;padding:14px;margin-top:12px}
+  .box h3{margin:0 0 10px;font-size:14px;color:var(--sub);font-weight:600}
+  .fld{margin-bottom:10px} .fld label{display:block;font-size:12px;color:var(--sub);margin-bottom:5px}
+  .fld input,.fld textarea{width:100%;background:#0c0e12;border:0;border-radius:10px;color:var(--txt);padding:10px;font-size:13px;outline:none;resize:vertical}
+  textarea{min-height:70px}
+  pre{background:#0c0e12;border-radius:8px;padding:10px;font-size:11px;color:#bcd;max-height:260px;overflow:auto;white-space:pre-wrap;margin:0}
+  .chat-out{font-size:13px;color:#cfe;background:#0c0e12;border-radius:8px;padding:10px;margin-top:8px;min-height:20px}
+  .msg{font-size:12px;color:var(--gold);min-height:16px;margin-top:8px}
+  .pill{font-size:11px;color:var(--sub)}
+  .glist a{color:var(--acc);font-size:12px;display:block;padding:6px 0;border-bottom:1px solid #20242e;text-decoration:none}
+</style>
+<body>
+<div class="top">
+  <div><h1>🔨 芝麻锤控制台</h1><div class="sub" id="ver">v5.3 · 密码保护</div></div>
+  <a href="#" onclick="doLogout()">退出登录</a>
+</div>
+
+<div class="grid">
+  <div class="card"><div class="t">QQ 机器人</div><div class="v"><span id="b-bot" class="badge off">…</span></div><div class="err" id="b-err"></div></div>
+  <div class="card"><div class="t">AI 引擎</div><div class="v"><span id="b-llm" class="badge off">…</span></div></div>
+  <div class="card"><div class="t">重连次数</div><div class="v" id="b-reconn">0</div></div>
+  <div class="card"><div class="t">会话数</div><div class="v" id="b-sess">0</div></div>
+  <div class="card"><div class="t">后端已运行</div><div class="v" id="b-up" style="font-size:15px">—</div></div>
+  <div class="card"><div class="t">连接模式</div><div class="v" id="b-mode" style="font-size:15px">—</div></div>
+</div>
+
+<div class="sec-title">⚡ 一键操作</div>
+<div class="btns">
+  <button onclick="act('start')">▶ 启动/恢复</button>
+  <button class="sec" onclick="act('restart_bot')">↻ 重启机器人</button>
+  <button class="sec" onclick="act('restart_llm')">🔥 重启 AI</button>
+  <button class="sec" onclick="act('stop_bot')">⏸ 停止机器人</button>
+  <button class="sec" onclick="act('clear_sessions')">🧹 清理会话</button>
+  <button class="gold" onclick="act('set_auto')">🛡 自愈开</button>
+</div>
+<div class="msg" id="msg"></div>
+
+<div class="sec-title">🎛 应用模式（自动托管）</div>
+<div class="toggle">
+  <div><div class="lab">自动托管（自愈）</div><div class="desc">开启后机器人断线/崩溃自动重连，永不消失</div></div>
+  <div class="sw" id="sw-auto" onclick="toggleAuto()"></div>
+</div>
+<div class="seg" id="modeSeg">
+  <button id="m-ws" onclick="switchMode('ws')">WebSocket</button>
+  <button id="m-wh" onclick="switchMode('wh')">Webhook</button>
+</div>
+
+<div class="sec-title">🔧 QQ 机器人配置（即时生效）</div>
+<div class="box">
+  <div class="fld"><label>AppID</label><input id="f-appid" placeholder="QQ 机器人 AppID"></div>
+  <div class="fld"><label>AppSecret</label><input id="f-secret" type="password" placeholder="QQ 机器人 AppSecret"></div>
+  <div class="fld"><label>管理员 OpenID（可选，上线通知）</label><input id="f-admin" placeholder="你的 QQ 号 openid"></div>
+  <div class="fld"><label>系统人设（AI 提示词）</label><textarea id="f-prompt" placeholder="AI 系统提示词"></textarea></div>
+  <button class="gold" style="width:100%" onclick="saveConfig()">💾 保存并生效</button>
+  <div class="msg" id="cfg-msg"></div>
+</div>
+
+<div class="sec-title">🎮 AI 代码小游戏（一句话生成可玩网页游戏）</div>
+<div class="box">
+  <div class="fld"><input id="g-prompt" placeholder="例如：贪吃蛇 / 2048 / 打地鼠 / 飞机大战" style="background:#0c0e12;border:0;border-radius:10px;color:var(--txt);padding:11px;font-size:14px"></div>
+  <button class="gold" style="width:100%" onclick="makeGame()">🛠 让 AI 生成游戏</button>
+  <div class="msg" id="g-msg"></div>
+  <div class="chat-out" id="g-out" style="display:none"></div>
+  <div class="glist" id="g-list"></div>
+</div>
+
+<div class="sec-title">💬 对话测试</div>
+<div class="box">
+  <input id="chat-in" placeholder="说点什么，回车发送…" onkeydown="if(event.key==='Enter')send()" style="width:100%;background:#0c0e12;border:0;border-radius:10px;color:var(--txt);padding:11px;font-size:14px">
+  <div class="chat-out" id="chat-out">…</div>
+</div>
+
+<div class="sec-title">📜 实时日志 <span class="pill" id="ts"></span></div>
+<div class="box"><pre id="log">加载中…</pre></div>
+
+<script src="/core.js"></script>
+<script>
+const $=(id)=>document.getElementById(id);
+function authFetch(url,opt){ // 统一封装：401 跳登录
+  opt=opt||{}; opt.credentials='same-origin';
+  return fetch(url,opt).then(r=>{
+    if(r.status===401){ location.href=SB.to('/login'); throw new Error('unauth'); }
+    return r;
+  });
+}
+const badge=(el,cls,txt)=>{el.className='badge '+cls;el.textContent=txt;};
+async function refresh(){
+  try{
+    const s=await (await authFetch('/admin/api/status')).json();
+    const botCls = s.bot_connected?'on':(s.bot_running?'warn':'off');
+    const botTxt = s.bot_connected?'已连接':(s.bot_running?'已启动(连接中)':'离线');
+    badge($('b-bot'),botCls,botTxt);
+    $('b-err').textContent = s.bot_running? (s.bot_last_error||'') : (s.bot_last_error||'未启动');
+    badge($('b-llm'),s.llm==='online'?'on':'off',s.llm==='online'?'已开机':'休眠中');
+    $('b-reconn').textContent=s.bot_reconnects;
+    $('b-sess').textContent=s.sessions;
+    $('b-up').textContent=s.server_uptime;
+    $('b-mode').textContent=s.bot_mode;
+    $('sw-auto').className='sw'+(s.bot_auto?' on':'');
+    $('m-ws').className = s.bot_mode==='websocket'?'on':'';
+    $('m-wh').className = s.bot_mode==='webhook'?'on':'';
+    $('ver').textContent = 'v5.3 · '+ (s.version||'');
+    $('ts').textContent=new Date(s.ts*1000).toLocaleTimeString();
+  }catch(e){}
+  try{const l=await (await authFetch('/admin/api/logs')).json();
+    $('log').textContent=l.bot.split('\n').slice(-45).join('\n');}catch(e){}
+}
+async function act(a){
+  $('msg').textContent='执行中…';
+  await authFetch('/admin/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:a})});
+  $('msg').textContent='✅ 已执行：'+a+'（机器人几秒内恢复）';
+  refresh();
+}
+function toggleAuto(){ const on=!$('sw-auto').className.includes('on'); act(on?'set_auto':'unset_auto'); }
+function switchMode(m){ act(m==='ws'?'set_mode_ws':'set_mode_webhook'); }
+async function loadConfig(){
+  try{const c=await (await authFetch('/admin/api/config')).json();
+    $('f-appid').value=c.app_id||''; $('f-secret').value=c.app_secret||'';
+    $('f-admin').value=c.admin_openid||''; $('f-prompt').value=c.system_prompt||'';
+  }catch(e){}
+}
+async function saveConfig(){
+  $('cfg-msg').textContent='保存中…';
+  const d={app_id:$('f-appid').value.trim(),app_secret:$('f-secret').value.trim(),
+    admin_openid:$('f-admin').value.trim(),system_prompt:$('f-prompt').value.trim()};
+  try{
+    const r=await authFetch('/admin/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+    const j=await r.json();
+    $('cfg-msg').textContent=(j&&j.ok)?'✅ 已保存并生效（机器人将用新凭证重连）':'保存失败，请重试';
+  }catch(e){ if(e.message!=='unauth')$('cfg-msg').textContent='保存失败，请重试'; }
+  refresh();
+}
+async function send(){
+  const v=$('chat-in').value.trim();if(!v)return;
+  $('chat-out').textContent='思考中…'; $('chat-in').value='';
+  try{
+    const r=await (await authFetch('/admin/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:v}]})})).json();
+    $('chat-out').textContent=r.reply||'(无回复)';
+  }catch(e){if(e.message!=='unauth')$('chat-out').textContent='请求失败';}
+}
+async function makeGame(){
+  const p=$('g-prompt').value.trim(); if(!p){$('g-msg').textContent='请输入游戏描述';return;}
+  $('g-msg').textContent='🛠 AI 正在写代码生成游戏，请稍候（约 10-40 秒）…';
+  $('g-out').style.display='none';
+  try{
+    const r=await authFetch('/api/make_game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});
+    const j=await r.json();
+    if(j.ok){
+      $('g-msg').textContent='✅ 已生成：'+j.title;
+      $('g-out').style.display='block';
+      $('g-out').innerHTML='🎮 <a href="'+SB.to(j.url)+'" target="_blank" style="color:#27c08a">点此打开游玩 →</a>';
+      loadGames();
+    } else {
+      $('g-msg').textContent='❌ '+ (j.msg||'生成失败');
+    }
+  }catch(e){ if(e.message!=='unauth')$('g-msg').textContent='生成失败，请重试'; }
+}
+async function loadGames(){
+  try{const r=await authFetch('/api/games');const j=await r.json();
+    const box=$('g-list'); box.innerHTML='';
+    (j.games||[]).slice(0,8).forEach(g=>{
+      const a=document.createElement('a'); a.href=SB.to('/game/'+g.id+'.html'); a.target='_blank';
+      a.textContent='🎮 '+(g.title||g.id)+' · '+(g.prompt||''); box.appendChild(a);
+    });
+  }catch(e){}
+}
+async function doLogout(){
+  await fetch('/logout',{credentials:'same-origin'}).catch(()=>{});
+  location.href=SB.to('/#console');
+}
+loadConfig(); refresh(); loadGames(); setInterval(refresh,5000);
+</script>
+</body></html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>芝麻锤 · 控制台登录</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;
+    padding:20px}
+  .card{background:#161a22;border-radius:18px;padding:28px 24px;width:100%;max-width:340px;
+    box-shadow:0 12px 40px rgba(0,0,0,.45);text-align:center}
+  .logo{font-size:34px;margin-bottom:6px}
+  h1{font-size:19px;margin:0 0 4px}
+  .sub{color:#9aa0ab;font-size:12px;margin-bottom:22px}
+  input{width:100%;background:#0c0e12;border:0;border-radius:12px;color:#e8eaed;
+    padding:14px;font-size:15px;outline:none;margin-bottom:14px;text-align:center}
+  button{width:100%;background:#ff5a3c;color:#fff;border:0;border-radius:12px;
+    padding:14px;font-size:15px;font-weight:700}
+  button:active{transform:scale(.98)}
+  .msg{margin-top:14px;font-size:13px;color:#ff5a3c;min-height:18px}
+  .hint{margin-top:18px;font-size:11px;color:#6b7280}
+</style>
+<body>
+<div class="card" id="card">
+  <div class="logo">🔨</div>
+  <h1>芝麻锤控制台</h1>
+  <div class="sub">请输入访问密码以进入后台</div>
+  <form id="form" onsubmit="return doLogin(event)">
+    <input id="pw" type="password" placeholder="访问密码" autofocus autocomplete="current-password">
+    <button type="submit">进入控制台</button>
+  </form>
+  <div class="msg" id="msg"></div>
+  <div class="hint">默认访问密码：1026（可在 config.py 的 ADMIN_PASS 修改）</div>
+</div>
+<script src="/core.js"></script>
+<script>
+async function doLogin(e){
+  e.preventDefault();
+  const pw=document.getElementById('pw').value;
+  const msg=document.getElementById('msg');
+  msg.textContent='验证中…';
+  try{
+    const r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw}),credentials:'same-origin'});
+    if(r.ok){ location.href=SB.to('/'); return false; }
+    const d=await r.json().catch(()=>({}));
+    msg.textContent=d.msg||'密码错误';
+  }catch(err){ msg.textContent='网络错误，请重试'; }
+  return false;
+}
+// 若已带 err 参数，提示错误
+if(new URLSearchParams(location.search).get('err')){
+  document.getElementById('msg').textContent='密码错误，请重试';
+}
+</script>
+</body></html>

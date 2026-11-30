@@ -1,0 +1,52 @@
+芝麻锤 · 服务器一键部署包 v7.1
+================================================
+一句话：把本包解压到任意一台机器，执行 `bash install.sh`，服务器就装好并跑起来了，
+之后自动开机自启、崩溃自动拉起，不用管。
+
+【这个包里有什么】
+  install.sh        一键安装（自动装依赖 → 启动 → 自启 → 保活 → 打印访问地址）
+  watchdog.sh       保活看门狗（20 秒探活，失联自动拉起，flock 防多实例）
+  onekey.sh         Docker 一键（有 Docker 的机器可用：bash onekey.sh）
+  Dockerfile / docker-compose.yml / .env.example   Docker 方案
+  requirements.txt  Python 依赖
+  app.py + 全套 *.py      完整服务端源码（约 21 个模块，含 AI 实验室）
+  static/           完整网页端（门户 / AI 实验室 / 游戏 / 控制台 / 下载页）
+  deploy/           systemd / Caddy / Oracle 部署辅助文件
+  config.json       已脱敏配置（密钥字段留空，按需自己填）
+  data/ games/ media/ storage/ logs/   数据目录（空壳，运行时自动写入）
+
+【场景 A · 只有一台安卓手机（推荐：手机自己变服务器）】
+  1. 装 Termux（F-Droid 里搜 Termux，别用应用商店的旧版）
+  2. 在 Termux 里粘贴这一行（本页面有「复制」按钮）：
+       curl -fsSL 'https://ad9da764a473a4c5a.app.workbuddy.host/install-online.txt?sharecode=HH4O5D5TPU' | bash
+  3. 等它自己跑完，会打印 http://127.0.0.1:8088/ 等地址。
+     手机浏览器打开 http://127.0.0.1:8088/ 就能用；同一 WiFi 下别的设备用局域网地址。
+  4. 想开机自启：再装 Termux:Boot，安装脚本已自动写好自启文件。
+  5. 保持手机常亮/充电、在 Termux 里执行 `termux-wake-lock` 可防止休眠断服。
+
+【场景 B · 有一台 VPS / 云电脑 / 旧电脑（Linux）】
+  把下载到的包传上去，然后：
+       tar -xzf 芝麻锤-服务器一键部署包-v7.1.tar.gz
+       cd zhima-server
+       bash install.sh
+  或免上传，直接在线装（同上那一行 curl | bash）。
+  自定义端口： PORT=9000 bash install.sh
+  管理： bash install.sh {status|logs|restart|stop}
+
+【场景 C · 机器上有 Docker】
+       cd zhima-server && bash onekey.sh
+  或： docker compose up -d --build
+  数据用命名卷持久化，容器重建不丢，自带 HEALTHCHECK + restart。
+
+【端口与公网】
+  默认 8088（app.py 也支持 PORT 环境变量）。
+  公网访问需在防火墙/安全组放行该 TCP 端口，然后 http://公网IP:端口/
+  控制台 /admin，默认密码 1026 —— 暴露到公网前务必改：ADMIN_PASS=你的密码 bash install.sh
+
+【安全说明】
+  包内 config.json 已清空 app_secret / api_key 等凭证字段，不含任何密钥；
+  服务端不收集个人信息，AI 功能使用免 Key 公共后端，不填 Key 也能跑。
+  代码沙箱有 AST 白名单 + 子进程隔离；网页阅读有 SSRF 防护。
+
+【校验】
+  本包 SHA256 见下载页 / 同目录 SHA256.txt

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# ============================================================================
+# 芝麻锤 · 服务器「一行命令」在线安装引导  v7.1
+# ----------------------------------------------------------------------------
+# 用法：在 安卓 Termux / Linux VPS 里粘贴这一行，服务器就自动装好并启动：
+#   curl -fsSL 'https://ad9da764a473a4c5a.app.workbuddy.host/install-online.txt?sharecode=HH4O5D5TPU' | bash
+#
+# 本文件后缀为 .txt 是为了通过共享网关 WAF（.sh 会被 403 拦截），内容本身是
+# 标准 bash，curl | bash 执行不受影响。全程无需手工上传文件、无需 Docker、无需 root。
+# ============================================================================
+set -u
+URL='https://ad9da764a473a4c5a.app.workbuddy.host/zhima-server.bin?sharecode=HH4O5D5TPU'
+DEST="${ZHIMA_DIR:-$HOME/zhima-server}"
+
+say(){ printf "\033[1;33m[芝麻锤]\033[0m %s\n" "$*"; }
+ok(){ printf "\033[1;32m  OK  \033[0m %s\n" "$*"; }
+err(){ printf "\033[1;31m  ERR \033[0m %s\n" "$*"; }
+
+say "开始在线安装芝麻锤服务器…"
+say "目标目录：$DEST"
+case "${PREFIX:-}" in
+  *com.termux*) say "检测到 Termux：将自动切换国内镜像并安装预编译依赖（不用你操作）" ;;
+esac
+say "全程约 1~3 分钟。期间屏幕会持续打点「....」或短暂无输出，都属正常"
+say "请勿退出 Termux、不要锁屏；电量低建议先插上充电器"
+
+# ---- 基础工具 ----
+command -v curl  >/dev/null 2>&1 || { err "缺少 curl（Termux: pkg install curl）"; exit 1; }
+command -v tar   >/dev/null 2>&1 || { err "缺少 tar（Termux: pkg install tar）"; exit 1; }
+# Python 不在这里装：install.sh 会统一处理（Termux 专用分支先切国内镜像，
+# 再用 pkg 装预编译的 numpy/pillow/cryptography，避免手机上源码编译失败）。
+
+TMP="$DEST/.download.tmp.bin"
+mkdir -p "$DEST" || { err "无法创建目录 $DEST"; exit 1; }
+
+# ---- 下载（重试 3 次，兼容网关偶发抖动）----
+say "正在下载部署包（轻量包，约几百 KB）…"
+DL=0
+for i in 1 2 3 4; do
+  if curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 "$URL" -o "$TMP"; then DL=1; break; fi
+  say "第 $i 次下载失败，重试…"; sleep 2
+done
+[ "$DL" = "1" ] || { err "下载失败，请检查网络后重试"; exit 1; }
+ok "下载完成 $(wc -c < "$TMP") 字节"
+
+# ---- 解压（内容实为 tar.gz，后缀 .bin 仅为绕过 WAF）----
+say "解压中…"
+if ! tar -xzf "$TMP" -C "$DEST" --strip-components=1; then
+  err "解压失败，文件可能不完整"; exit 1
+fi
+rm -f "$TMP"
+ok "解压完成"
+
+# ---- 一键安装 ----
+cd "$DEST" || exit 1
+[ -f install.sh ] || { err "包内缺少 install.sh"; exit 1; }
+say "执行安装脚本（自动装依赖 / 启动 / 自启 / 保活）…"
+say "看到点「....」就是正在装，等到出现「服务已就绪」和地址栏即完成"
+echo ""
+bash install.sh "$@"

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>AI 悬浮控制台</title>
+<style>
+:root{--gold:#ffb15c;--gold2:#ffc98a;--ink:#f6ead8;--sub:#b7a68c;--line:rgba(255,205,140,.16)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#1c1710;color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.box{padding:13px}
+.hd{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.hd .lg{width:30px;height:30px;border-radius:11px;background:linear-gradient(150deg,#ffcf8b,#f0912f);
+  display:flex;align-items:center;justify-content:center;color:#2a1b08;font-weight:800;font-size:15px}
+.hd b{font-size:13.5px;flex:1}
+.hd .x{font-size:11px;color:var(--sub);background:rgba(255,255,255,.06);border:1px solid var(--line);
+  padding:6px 11px;border-radius:999px;cursor:pointer}
+.ask{display:flex;gap:7px}
+.ask input{flex:1;min-width:0;background:#100d09;border:1px solid var(--line);color:var(--ink);
+  font-size:13px;padding:11px 13px;border-radius:999px;outline:none}
+.ask input::placeholder{color:#7d6f5b}
+.go{border:none;background:linear-gradient(150deg,#ffcf8b,#f0912f);color:#2a1b08;font-weight:800;
+  font-size:12.5px;padding:0 16px;border-radius:999px;cursor:pointer}
+.quick{display:flex;gap:6px;overflow-x:auto;margin:10px 0;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick button{flex:0 0 auto;font-size:11.5px;color:var(--gold2);background:rgba(255,177,92,.09);
+  border:1px solid var(--line);padding:7px 12px;border-radius:999px;cursor:pointer}
+.reply{background:#100d09;border:1px solid var(--line);border-radius:13px;padding:10px 12px;
+  font-size:12px;line-height:1.6;color:var(--ink);min-height:46px;max-height:96px;overflow:auto}
+.reply .w{color:var(--gold);font-weight:800;font-size:10.5px;display:block;margin-bottom:4px}
+.row{display:flex;gap:7px;margin-top:10px}
+.row button{flex:1;font-size:11.5px;padding:10px 6px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:#2c2419;color:var(--sub)}
+.row button.pri{background:linear-gradient(150deg,#ffcf8b,#f0912f);color:#2a1b08;border-color:transparent;font-weight:800}
+.st{font-size:10.5px;color:var(--sub);margin-top:9px;text-align:center}
+.st i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7bd88f;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="hd"><div class="lg">世</div><b>芝麻 AI · 在游戏里</b><span class="x" id="xClose">收起</span></div>
+  <div class="ask"><input id="inp" placeholder="说句话，比如下一场雨"><button class="go" id="go">执行</button></div>
+  <div class="quick" id="quick"></div>
+  <div class="reply" id="rp"><span class="w">芝麻 AI</span><span id="txt">我在你真正的《世界盒子》上面待命，说句话我就去点。</span></div>
+  <div class="row">
+    <button class="pri" id="bCreate" style="background:linear-gradient(150deg,#8fe0a2,#3fae63);color:#0c2413;font-weight:800">🎨 生成图片/视频</button>
+  </div>
+  <div class="row">
+    <button class="pri" id="bGame">▶ 打开世界盒子</button>
+    <button id="bPerm">开 AI 操控</button>
+    <button id="bHome">设置</button>
+  </div>
+  <div class="st" id="st"><i></i> AI 已连接游戏</div>
+</div>
+<script>
+(function(){
+  if(window.ZM&&window.ZM.cfg)return;
+  var DEF={quick:["下一场雨","放一群羊","扔个陨石","时间快一点","天晴","暂停"],
+    mods:[],actions:[]};
+  var LINES=[];
+  window.ZM={
+    version:function(){return "8.1.0"},cfg:function(){return JSON.stringify(DEF)},
+    saveCfg:function(){},
+    run:function(t){
+      var m=t.match(/雨|下雨|来场雨/),s=t.match(/羊/),k=t.match(/陨石|流星/),f=t.match(/快|加速/);
+      var r=m?"好，下一场雨。已经在游戏里点好了。":s?"好，放一群羊 ×8。已经在游戏里点好了。":
+             k?"好，扔个陨石。已经在游戏里点好了。":f?"好，时间快一点。已经在游戏里点好了。":
+             "这句我还没学会，可以在设置里自己加。";
+      return JSON.stringify({reply:r,ok:!!(m||s||k||f),steps:3});
+    },
+    logs:function(){return JSON.stringify(LINES)},
+    perm:function(){return JSON.stringify({accessibility:true,overlay:true,game:true,overlayOn:true})},
+    openGame:function(){say("（预览）已打开世界盒子")},
+    requestAccessibility:function(){say("去系统设置打开无障碍开关")},
+    startOverlay:function(){},stopOverlay:function(){},
+    calibrate:function(){},tapTest:function(){},addAction:function(){},delAction:function(){},setMod:function(){},
+    pcMod:function(){return ""},toast:function(){},
+    finish:function(){},
+    goHome:function(){say("（预览）打开设置")},
+    goCreate:function(){say("（预览）打开生成图片/视频")}
+  };
+  function say(s){document.getElementById("txt").textContent=s}
+})();
+var $=function(i){return document.getElementById(i)};
+var C={};try{C=JSON.parse(ZM.cfg())}catch(e){}
+function say(s){$("txt").textContent=s}
+function send(){var t=$("inp").value.trim();if(!t){say("先说一句吧");return}
+  var r=JSON.parse(ZM.run(t));say(r.reply);$("inp").value=""}
+$("go").onclick=send;
+$("inp").addEventListener("keydown",function(e){if(e.key==="Enter")send()});
+(C.quick||[]).forEach(function(q){var b=document.createElement("button");b.textContent=q;
+  b.onclick=function(){$("inp").value=q;send()};$("quick").appendChild(b)});
+$("bCreate").onclick=function(){ZM.goCreate();say("已打开生成图片/视频，输入一句话就能创作")};
+$("bGame").onclick=function(){ZM.openGame();say("已打开真正的《世界盒子》，我浮在画面上等你说话")};
+$("bPerm").onclick=function(){ZM.requestAccessibility()};
+$("bHome").onclick=function(){
+  if(ZM.goHome)ZM.goHome();
+  else { try{ /* 原生：拉起主界面 */ }catch(e){} say("回主界面点右上角「设置」，能加动作、改位置") }
+};
+$("xClose").onclick=function(){ if(ZM.closePanel)ZM.closePanel(); else say("点金色小球可以再收起面板") };
+try{var p=JSON.parse(ZM.perm());if(!p.accessibility)$("st").innerHTML='<i style="background:#ff8a7a"></i> 还没开 AI 操控，点上面的按钮';}catch(e){}
+</script>
+</body>
+</html>

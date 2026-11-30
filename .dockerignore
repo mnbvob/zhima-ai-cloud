@@ -1,0 +1,57 @@
+# 不打包进镜像的内容
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+logs/
+*.log
+.git/
+.gitignore
+data/
+# 运行期上传/生成的文件不必进镜像（HF 临时盘，重启重置）
+storage/*
+.mm_tmp/
+games/*.html
+# 本地模型与启动脚本（远程跑不了本地 7B，无需打包）
+llm/
+models/
+start_llm.sh
+download_model.sh
+# 部署脚本本身无需进镜像
+deploy/
+# 安卓原生工程（82M）、交付物、备份、运维锁文件 —— 与容器运行无关，避免构建上下文膨胀
+android/
+*.apk
+*.zip
+*.tar.gz
+*.md.bak
+_night_backup/
+_backup*/
+.flock
+.lock
+.watchdog.pid
+.autopilot_daemon.pid
+.service.lock
+.spawn.lock
+# 运维/部署文档非运行所需
+DEPLOY*.md
+DEPLOY_HF.md
+onekey.sh
+rebuild.sh
+autopilot.sh
+zhima_watchdog.sh
+spawn_app.sh
+auto_upgrade.sh
+run_server.sh
+run.sh
+keepalive.sh
+
+# 本机私有密钥（绝不进镜像）
+.secrets/
+
+# 放行下载中心的精选安装包（放在最后，覆盖上面的 *.apk/*.zip/*.tar.gz 通用排除）
+!static/downloads/
+!static/downloads/*.apk
+!static/downloads/*.zip
+!static/downloads/*.tar.gz

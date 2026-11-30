@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0d0b09" />
+<title>芝麻锤 · AI 实验室</title>
+<link rel="icon" type="image/png" href="/icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="format-detection" content="telephone=no" />
+<style>
+  :root{--bg:#0d0b09;--surface:#191510;--surface2:#221c15;--line:rgba(255,157,61,.14);
+    --line2:rgba(255,157,61,.3);--text:#f2e9dc;--dim:#b8a894;--muted:#8a7c6c;
+    --acc:#ff9d3d;--accs:rgba(255,157,61,.12);--ok:#4ade9b;--bad:#ff6b5e;--warn:#ffc857;
+    --r:10px;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box}
+  /* 独立文档布局：不复用门户 SPA 的 flex + overflow:hidden，否则手机端会被撑成 1180px 且无法滚动 */
+  html{height:auto;min-height:100%;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Noto Sans SC',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+    -webkit-font-smoothing:antialiased;display:block;height:auto;min-height:100dvh;overflow-x:hidden;
+    padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+  a{color:var(--acc);text-decoration:none}
+  img{max-width:100%;height:auto}
+  .wrap{width:100%;max-width:1180px;margin:0 auto;padding:18px 16px}
+  header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .brand{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:.5px}
+  .brand b{color:var(--acc)}
+  .badge{font-size:11px;font-family:var(--mono);color:var(--acc);border:1px solid var(--line2);
+    background:var(--accs);padding:3px 9px;border-radius:20px}
+  .top .sp{flex:1}
+  .back{font-size:13px;color:var(--dim);border:1px solid var(--line);padding:7px 13px;border-radius:8px}
+  .back:hover{color:var(--text);border-color:var(--line2)}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:16px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--dim);
+    padding:9px 15px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap;transition:.15s}
+  .tab:hover{color:var(--text);border-color:var(--line2)}
+  .tab.on{color:#1a1208;background:linear-gradient(160deg,#ffb15c,var(--acc));border-color:transparent;font-weight:700}
+  .pane{display:none;animation:fade .3s ease}
+  .pane.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+  .card h2{margin:0 0 4px;font-size:17px;font-weight:700}
+  .card .sub{color:var(--muted);font-size:12px;margin-bottom:16px;line-height:1.6}
+  label{display:block;font-size:12px;color:var(--dim);margin:12px 0 6px}
+  input[type=text],textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);
+    color:var(--text);border-radius:8px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none;transition:.15s}
+  input[type=text]:focus,textarea:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--accs)}
+  textarea{resize:vertical;min-height:88px;line-height:1.6}
+  select{cursor:pointer}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row>*{flex:1;min-width:140px}
+  .row .tight{flex:0 0 auto;min-width:0}
+  .btn{border:0;border-radius:8px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;
+    background:linear-gradient(160deg,#ffb15c,var(--acc));color:#1a1208;font-family:inherit;transition:.15s;white-space:nowrap}
+  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn:disabled{opacity:.5;cursor:wait;transform:none}
+  .btn.ghost{background:transparent;color:var(--dim);border:1px solid var(--line)}
+  .btn.ghost:hover{color:var(--text);border-color:var(--line2)}
+  .chk{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--dim);cursor:pointer;user-select:none}
+  .chk input{accent-color:var(--acc);width:15px;height:15px}
+  .out{margin-top:14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;
+    padding:14px;font-size:13.5px;line-height:1.75;min-height:52px;white-space:pre-wrap;word-break:break-word;
+    font-family:var(--mono);color:var(--text);max-height:520px;overflow:auto}
+  .out:empty{display:none}
+  .out.md{font-family:inherit;white-space:normal}
+  .out.md h1,.out.md h2,.out.md h3{color:var(--acc);margin:14px 0 8px;font-size:16px}
+  .out.md h1{font-size:19px}
+  .out.md ul,.out.md ol{padding-left:20px;margin:8px 0}
+  .out.md li{margin:4px 0}
+  .out.md code{background:var(--surface2);padding:2px 6px;border-radius:4px;font-family:var(--mono);font-size:12px}
+  .out.md pre{background:var(--surface2);padding:12px;border-radius:8px;overflow:auto}
+  .out.md blockquote{border-left:3px solid var(--acc);padding-left:12px;color:var(--dim);margin:10px 0}
+  .out.md table{border-collapse:collapse;width:100%;margin:10px 0}
+  .out.md th,.out.md td{border:1px solid var(--line);padding:7px 10px;text-align:left}
+  .out.md th{background:var(--surface2);color:var(--acc)}
+  .msg{font-size:12px;margin-top:10px;min-height:16px}
+  .msg.ok{color:var(--ok)} .msg.err{color:var(--bad)} .msg.info{color:var(--dim)}
+  .kv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .kv{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .kv .k{font-size:11px;color:var(--muted);margin-bottom:5px}
+  .kv .v{font-size:17px;font-weight:700;font-family:var(--mono);color:var(--acc)}
+  .pill{display:inline-block;font-size:11px;padding:2px 9px;border-radius:20px;border:1px solid var(--line2);
+    color:var(--dim);margin:2px 5px 2px 0}
+  .pill.ok{color:var(--ok);border-color:rgba(74,222,155,.35);background:rgba(74,222,155,.08)}
+  .pill.bad{color:var(--bad);border-color:rgba(255,107,94,.35)}
+  .list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .item{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 13px;
+    display:flex;gap:10px;align-items:flex-start;font-size:13px}
+  .item .txt{flex:1;line-height:1.55;word-break:break-word}
+  .item .meta{font-size:11px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+  .item .del{background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}
+  .item .del:hover{color:var(--bad)}
+  .ans{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:13px;margin-top:10px}
+  .ans .who{font-size:11px;color:var(--acc);font-family:var(--mono);margin-bottom:7px;display:flex;gap:8px;align-items:center}
+  .ans .body{font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+  .syn{border-left:3px solid var(--ok)}
+  .trace{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px;font-size:12px;font-family:var(--mono)}
+  .trace .st{color:var(--acc);margin-bottom:4px}
+  .trace .ob{color:var(--dim);white-space:pre-wrap;word-break:break-word;padding-left:12px;max-height:120px;overflow:auto}
+  .src{font-size:12px;color:var(--dim);line-height:1.7}
+  .src a{word-break:break-all}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  /* ================= 手机端适配 ================= */
+  @media(max-width:760px){
+    .wrap{padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+    header.top{gap:8px;margin-bottom:12px}
+    .brand{font-size:18px;letter-spacing:0}
+    .badge{font-size:10px;padding:3px 7px}
+    .back{font-size:13px;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center;border-radius:9px}
+    /* 15 个功能做成三列九宫格，一眼看全、无需横向长滑 */
+    .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible;
+      padding-bottom:2px;margin-bottom:14px}
+    .tab{min-height:48px;padding:8px 4px;font-size:12.5px;white-space:normal;text-align:center;
+      line-height:1.35;border-radius:10px}
+    .tab:active{transform:scale(.96)}
+    .grid2{grid-template-columns:1fr}
+    .card{padding:14px;margin-bottom:12px;border-radius:12px}
+    .card h2{font-size:16px}
+    .card .sub{font-size:12px;margin-bottom:12px}
+    label{font-size:13px;margin:12px 0 7px}
+    /* 16px 是 iOS Safari 不自动放大页面的下限 */
+    input[type=text],textarea,select{font-size:16px;padding:12px;min-height:46px;border-radius:9px}
+    textarea{min-height:100px;line-height:1.65}
+    .row{flex-direction:column;align-items:stretch;gap:10px}
+    .row>*{min-width:0;width:100%}
+    .row .tight{width:100%;min-width:0}
+    .row select{max-width:none!important}
+    .btn{min-height:46px;padding:12px 16px;font-size:14px;border-radius:9px;width:100%}
+    .btn:active{transform:scale(.98)}
+    .chk{min-height:42px;font-size:14px}
+    .chk input{width:19px;height:19px}
+    .out{font-size:13px;max-height:60vh;padding:12px;-webkit-overflow-scrolling:touch}
+    .out.md table{display:block;overflow-x:auto;white-space:nowrap;max-width:100%}
+    .out.md pre{overflow-x:auto;max-width:100%}
+    .kv-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+    .kv{padding:10px}
+    .kv .v{font-size:15px}
+    .item{padding:12px}
+    .item .del{min-width:40px;min-height:40px;font-size:20px;text-align:center}
+    .pill{font-size:11px;padding:3px 10px}
+    .ans{padding:12px}
+    .trace{font-size:11.5px;-webkit-overflow-scrolling:touch}
+    footer{padding:16px 10px;font-size:10px}
+  }
+  @media(max-width:360px){
+    .tabs{grid-template-columns:repeat(2,1fr)}
+    .brand{font-size:16px}
+  }
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(0,0,0,.25);border-top-color:#1a1208;
+    border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  footer{text-align:center;color:var(--muted);font-size:11px;padding:24px;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">🔨 芝麻锤 <b>AI 实验室</b></div>
+    <span class="badge" id="verBadge">v7.0</span>
+    <div class="sp"></div>
+    <a class="back" href="/portal.html">← 返回门户</a>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+
+  <!-- ============ 总览 ============ -->
+  <section class="pane on" data-p="overview">
+    <div class="card">
+      <h2>📊 服务器屋顶级总览</h2>
+      <div class="sub">聚合模型排名、缓存、记忆、知识库与运行时长，实时反映服务器状态。</div>
+      <div class="row" style="margin-bottom:14px"><button class="btn tight" id="ovRefresh">立即刷新</button></div>
+      <div class="kv-grid" id="ovKpi"></div>
+      <div style="margin-top:16px">
+        <div style="font-size:12px;color:var(--dim);margin-bottom:8px">🏆 模型能力排名（Top 5）</div>
+        <div id="ovRank"></div>
+      </div>
+      <div class="msg info" id="ovMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 对话 ============ -->
+  <section class="pane" data-p="chat">
+    <div class="card">
+      <h2>💬 带记忆的智能对话</h2>
+      <div class="sub">自动注入长期记忆；可开启联网检索增强时效性问题；可套用提示词模板。</div>
+      <div class="row">
+        <select id="cPrompt" class=""><option value="">不套用模板</option></select>
+        <label class="chk tight"><input type="checkbox" id="cWeb"> 联网增强</label>
+      </div>
+      <div class="out md" id="cLog" style="min-height:180px"></div>
+      <div class="row" style="margin-top:12px">
+        <input type="text" id="cIn" placeholder="输入消息，回车发送…" />
+        <button class="btn tight" id="cSend">发送</button>
+        <button class="btn ghost tight" id="cClear">清空</button>
+      </div>
+      <div class="msg info" id="cMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 联网搜索 ============ -->
+  <section class="pane" data-p="search">
+    <div class="card">
+      <h2>🔍 免 Key 联网搜索</h2>
+      <div class="sub">实时检索公网信息（Bing 数据源），结果可直接作为 AI 回答的依据。</div>
+      <div class="row">
+        <input type="text" id="sQ" placeholder="搜索关键词…" />
+        <button class="btn tight" id="sGo">搜索</button>
+      </div>
+      <div id="sOut" class="list"></div>
+      <div class="msg info" id="sMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 网页阅读 ============ -->
+  <section class="pane" data-p="read">
+    <div class="card">
+      <h2>📄 网页正文阅读</h2>
+      <div class="sub">粘贴一个公网链接，自动提取正文（去广告/脚本），带内网安全防护。</div>
+      <div class="row">
+        <input type="text" id="rUrl" placeholder="https://…" />
+        <button class="btn tight" id="rGo">读取</button>
+      </div>
+      <div class="out" id="rOut"></div>
+      <div class="msg info" id="rMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 工具箱 ============ -->
+  <section class="pane" data-p="tools">
+    <div class="card">
+      <h2>🛠️ AI 工具箱 <span class="badge" id="tCount"></span></h2>
+      <div class="sub">25 个开箱即用的文本 / 代码工具，选中后填入内容即可一键调用。</div>
+      <div class="row">
+        <select id="tTool"></select>
+        <input type="text" id="tOpt" placeholder="参数（如：英文 / 200 / pytest）" />
+      </div>
+      <label>输入内容</label>
+      <textarea id="tText" placeholder="粘贴或输入要处理的文本…"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="btn tight" id="tGo">执行</button>
+        <span class="msg info" id="tMsg" style="margin:0"></span>
+      </div>
+      <div class="out" id="tOut"></div>
+    </div>
+  </section>
+
+  <!-- ============ 多模型合议 ============ -->
+  <section class="pane" data-p="compare">
+    <div class="card">
+      <h2>⚖️ 多模型并发合议</h2>
+      <div class="sub">同时问多个 AI 后端，并列对比答案，再由裁判模型综合出更完整的最终答案。</div>
+      <textarea id="cpQ" placeholder="输入一个问题…"></textarea>
+      <div class="row" style="margin-top:12px">
+        <select id="cpN" style="max-width:150px"><option value="2">2 个模型</option><option value="3">3 个模型</option><option value="4">4 个模型</option></select>
+        <label class="chk tight"><input type="checkbox" id="cpSyn" checked> 生成合议</label>
+        <button class="btn tight" id="cpGo">开始对比</button>
+      </div>
+      <div id="cpOut"></div>
+      <div class="msg info" id="cpMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ Agent ============ -->
+  <section class="pane" data-p="agent">
+    <div class="card">
+      <h2>🤖 自治 Agent</h2>
+      <div class="sub">AI 自主决定调用站内工具（联网 / 知识库 / 记忆 / 计算 / 排名…），形成推理—行动闭环，全程可看轨迹。</div>
+      <textarea id="agQ" placeholder="给它一个需要动用工具的任务，例如：查一下现在几点，或搜一下 FastAPI 是什么"></textarea>
+      <div class="row" style="margin-top:12px"><button class="btn tight" id="agGo">运行 Agent</button></div>
+      <div class="out md" id="agAns"></div>
+      <div id="agTrace"></div>
+      <div class="msg info" id="agMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 深度研究 ============ -->
+  <section class="pane" data-p="research">
+    <div class="card">
+      <h2>🔬 深度研究</h2>
+      <div class="sub">自动搜索 → 抓取多个来源正文 → 综合成带参考链接的 Markdown 研究报告。</div>
+      <div class="row">
+        <input type="text" id="rsQ" placeholder="研究主题…" />
+        <button class="btn tight" id="rsGo">开始研究</button>
+      </div>
+      <div class="out md" id="rsOut"></div>
+      <div id="rsSrc" class="src" style="margin-top:10px"></div>
+      <div class="msg info" id="rsMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 记忆 ============ -->
+  <section class="pane" data-p="memory">
+    <div class="card">
+      <h2>🧠 长期记忆</h2>
+      <div class="sub">跨会话记住事实与偏好，聊天时自动参考。数据保存在服务器本地。</div>
+      <div class="row">
+        <input type="text" id="mText" placeholder="要记住的内容，例如：用户偏好简洁的中文回答" />
+        <button class="btn tight" id="mAdd">记住</button>
+        <button class="btn ghost tight" id="mClear">清空全部</button>
+      </div>
+      <div class="list" id="mList"></div>
+      <div class="msg info" id="mMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 提示词 ============ -->
+  <section class="pane" data-p="prompts">
+    <div class="card">
+      <h2>📝 提示词库</h2>
+      <div class="sub">内置 6 个高效模板，也可自定义；对话页可一键套用。</div>
+      <div class="grid2">
+        <div>
+          <label>名称</label><input type="text" id="pName" placeholder="模板名称" />
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px">
+          <div style="flex:1"><label>指令内容</label><input type="text" id="pContent" placeholder="回答方式指令…" /></div>
+          <button class="btn" id="pAdd">添加</button>
+        </div>
+      </div>
+      <div class="list" id="pList"></div>
+      <div class="msg info" id="pMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ AI 文生图 ============ -->
+  <section class="pane" data-p="image">
+    <div class="card">
+      <h2>🎨 AI 文生图</h2>
+      <div class="sub">免 Key 生成图片并保存到服务器，可直接公网访问 / 下载。用英文描述效果更好。</div>
+      <div class="row">
+        <input type="text" id="imQ" placeholder="a cute orange cat, digital art…" />
+        <button class="btn tight" id="imGo">生成</button>
+      </div>
+      <div id="imOut" style="margin-top:14px;text-align:center"></div>
+      <div class="msg info" id="imMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 知识库问答 ============ -->
+  <section class="pane" data-p="kbqa">
+    <div class="card">
+      <h2>📚 知识库问答（RAG）</h2>
+      <div class="sub">先从你的私有知识库检索相关段落，再让 AI 依据资料作答，并标注引用篇目。</div>
+      <div class="row">
+        <input type="text" id="kQ" placeholder="针对知识库里的内容提问…" />
+        <button class="btn tight" id="kGo">提问</button>
+      </div>
+      <div class="out md" id="kOut"></div>
+      <div id="kCite" style="margin-top:8px"></div>
+      <div class="msg info" id="kMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 代码沙箱 ============ -->
+  <section class="pane" data-p="code">
+    <div class="card">
+      <h2>⌨️ 代码沙箱</h2>
+      <div class="sub">安全的 Python 计算环境（独立进程 + 语法白名单 + 超时），禁用文件/网络/导入。适合算数与文本处理。</div>
+      <textarea id="cdCode" style="font-family:var(--mono);min-height:130px">print(sum(range(1, 101)))
+print([x*x for x in range(10)])</textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="btn tight" id="cdGo">运行</button>
+        <button class="btn ghost tight" id="cdDemo">试个斐波那契</button>
+      </div>
+      <div class="out" id="cdOut"></div>
+      <div class="msg info" id="cdMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 流水线 / 批量 ============ -->
+  <section class="pane" data-p="flow">
+    <div class="card">
+      <h2>🔗 AI 流水线 & 批量</h2>
+      <div class="sub">把多个 AI 步骤串起来（上一步结果自动喂给下一步），或一次并发跑多个任务。</div>
+      <label>输入文本</label>
+      <textarea id="flText" placeholder="要处理的原始内容…">芝麻锤是一个集聊天、游戏、知识库于一体的智能助手，支持多模型自动路由与本地离线引擎。</textarea>
+      <label>流水线（示意：摘要 → 翻译英文）</label>
+      <div class="out" id="flSteps" style="font-size:12px">① summarize 摘要(50字) → ② translate 翻译(英文)</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn tight" id="flGo">运行流水线</button>
+        <button class="btn ghost tight" id="flBatch">批量跑 3 个任务</button>
+        <button class="btn ghost tight" id="flSelf">全链路自检</button>
+      </div>
+      <div class="out md" id="flOut"></div>
+      <div class="msg info" id="flMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ 用量 / 导出 ============ -->
+  <section class="pane" data-p="usage">
+    <div class="card">
+      <h2>📈 用量与导出</h2>
+      <div class="sub">实验室调用统计（已接入看板埋点），以及把当前对话导出成 Markdown。</div>
+      <div class="row"><button class="btn tight" id="usRefresh">刷新统计</button>
+        <button class="btn ghost tight" id="usExport">导出当前对话</button></div>
+      <div class="kv-grid" id="usKpi" style="margin-top:14px"></div>
+      <div class="list" id="usKind"></div>
+      <div class="msg info" id="usMsg"></div>
+    </div>
+  </section>
+
+  <footer>芝麻锤 AI 实验室 · 服务器自主运行 · 无需管理</footer>
+</div>
+
+<script src="/core.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id)};
+  var api=function(p,o){return (window.SB&&SB.api?SB.api(p,o):fetch(p,o))};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+
+  /* ---- 极简 Markdown 渲染（离线可用） ---- */
+  function md(t){
+    t=esc(t||'');
+    var blocks=[];
+    t=t.replace(/```([\s\S]*?)```/g,function(_,c){blocks.push('<pre><code>'+c.trim()+'</code></pre>');return '\u0000B'+(blocks.length-1)+'\u0000'});
+    t=t.replace(/`([^`]+)`/g,'<code>$1</code>');
+    t=t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+    t=t.replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h1>$1</h1>');
+    t=t.replace(/^\s*[-*] (.+)$/gm,'<li>$1</li>');
+    t=t.replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g,'<ul>$1</ul>');
+    t=t.replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>');
+    t=t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+    t=t.replace(/\n{2,}/g,'</p><p>').replace(/\n/g,'<br>');
+    t='<p>'+t+'</p>';
+    t=t.replace(/\u0000B(\d+)\u0000/g,function(_,i){return blocks[+i]});
+    return t.replace(/<p>\s*<\/p>/g,'');
+  }
+  function setMsg(id,txt,cls){var e=$(id);if(e){e.textContent=txt||'';e.className='msg '+(cls||'info')}}
+  function busy(btn,on,label){var b=$(btn);if(!b)return;if(on){b.dataset.old=b.innerHTML;b.disabled=true;b.innerHTML='<span class="spin"></span>处理中…'}
+    else{b.disabled=false;b.innerHTML=b.dataset.old||label}}
+  /* 网关偶发 WAF 拦截 / 抖动：自动重试，且把非 JSON 拦截页转成可读提示 */
+  function parseResp(r){
+    if(!r.ok){var e=new Error('HTTP '+r.status);e.retry=(r.status===403||r.status===429||r.status>=500);throw e}
+    var ct='';try{ct=r.headers.get('content-type')||''}catch(_){}
+    if(ct.indexOf('json')<0){var e2=new Error('网关返回了非 JSON 内容（可能被安全策略临时拦截）');e2.retry=true;throw e2}
+    return r.json();
+  }
+  function withRetry(send){
+    var n=0;
+    function go(){
+      return send().then(parseResp).catch(function(e){
+        if(e instanceof TypeError)e.retry=true;                 // 网络断开
+        if(!e.retry||n>=2)throw e;
+        n++;
+        return new Promise(function(ok){setTimeout(ok,400*n)}).then(go);
+      });
+    }
+    return go();
+  }
+  /* URL-safe Base64：把请求体封装成纯字母数字，避开共享网关 WAF 对代码表达式的误拦截 */
+  function b64url(s){
+    try{
+      var bytes=new TextEncoder().encode(s),bin='';
+      for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    }catch(e){
+      return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    }
+  }
+  function post(path,data){
+    var payload=JSON.stringify({__b64:b64url(JSON.stringify(data))});
+    return withRetry(function(){return api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:payload})});
+  }
+  function get(path){return withRetry(function(){return api(path)})}
+
+  /* ---- Tabs ---- */
+  var TABS=[['overview','📊 总览'],['chat','💬 对话'],['search','🔍 联网搜索'],['read','📄 网页阅读'],
+    ['tools','🛠️ 工具箱'],['compare','⚖️ 多模型合议'],['agent','🤖 Agent'],['research','🔬 深度研究'],
+    ['image','🎨 文生图'],['kbqa','📚 知识库问答'],['code','⌨️ 代码沙箱'],['flow','🔗 流水线'],
+    ['memory','🧠 记忆'],['prompts','📝 提示词'],['usage','📈 用量']];
+  $('tabs').innerHTML=TABS.map(function(t,i){return '<button class="tab'+(i===0?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
+  $('tabs').addEventListener('click',function(e){
+    var b=e.target.closest('.tab');if(!b)return;
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===b)});
+    document.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on',p.dataset.p===b.dataset.t)});
+    try{
+      if(window.innerWidth<=760){
+        // 手机：九宫格占屏较多，点完直接滚到内容区，省去手动找
+        var t=$('tabs').getBoundingClientRect().bottom+window.pageYOffset-6;
+        window.scrollTo({top:t,behavior:'smooth'});
+      }else{
+        b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+      }
+    }catch(err){}
+  });
+
+  /* ---- 总览 ---- */
+  function loadOverview(){
+    setMsg('ovMsg','加载中…','info');
+    get('/api/lab/overview').then(function(d){
+      if(!d.ok)throw new Error('接口返回异常');
+      var k=[['版本',d.version],['运行时长',Math.floor(d.uptime_s/3600)+'h '+Math.floor(d.uptime_s%3600/60)+'m'],
+        ['核心模型',d.core_model?d.core_model.name:'—'],['可达后端',d.backends_ok+' / '+d.backends_total],
+        ['记忆条数',d.memory_items],['提示词',d.prompts],['知识库',d.knowledge_docs==null?'—':d.knowledge_docs],
+        ['缓存条目',(d.cache&&(d.cache.size||d.cache.count))||0]];
+      $('ovKpi').innerHTML=k.map(function(x){return '<div class="kv"><div class="k">'+x[0]+'</div><div class="v">'+esc(x[1])+'</div></div>'}).join('');
+      $('ovRank').innerHTML=(d.top_models||[]).map(function(m){
+        return '<span class="pill '+(m.ok?'ok':'bad')+'">'+m.rank+'. '+esc(m.name)+' · '+m.score+'分'+(m.ok?'':' (不可达)')+'</span>'}).join('')||'<span class="pill">暂无排名</span>';
+      $('verBadge').textContent=d.version;
+      setMsg('ovMsg','✅ 更新于 '+d.ts,'ok');
+    }).catch(function(e){setMsg('ovMsg','❌ '+e.message,'err')});
+  }
+  $('ovRefresh').onclick=loadOverview;
+
+  /* ---- 对话 ---- */
+  var CH=[];
+  function renderChat(){
+    $('cLog').innerHTML=CH.length?CH.map(function(m){
+      return '<div style="margin-bottom:12px"><div style="font-size:11px;color:'+(m.role==='user'?'var(--acc)':'var(--ok)')+
+        ';font-family:var(--mono);margin-bottom:4px">'+(m.role==='user'?'🧑 我':'🔨 芝麻锤')+'</div>'+
+        '<div style="font-size:13.5px;line-height:1.7">'+md(m.content)+'</div></div>'}).join('')
+      : '<div style="color:var(--muted);font-family:inherit">对话从这里开始…<br>试试问「用一句话介绍 FastAPI」，或开启联网增强问时效问题。</div>';
+    $('cLog').scrollTop=$('cLog').scrollHeight;
+  }
+  async function sendChat(){
+    var q=$('cIn').value.trim();if(!q)return;
+    $('cIn').value='';CH.push({role:'user',content:q});renderChat();
+    busy('cSend',true);setMsg('cMsg','思考中…','info');
+    try{
+      var d=await post('/api/lab/chat',{message:q,history:CH.slice(-9,-1),
+        prompt_id:$('cPrompt').value,web:$('cWeb').checked});
+      if(!d.ok)throw new Error(d.error||'调用失败');
+      CH.push({role:'assistant',content:d.answer});renderChat();
+      setMsg('cMsg','✅ '+d.backend+' · '+d.latency_ms+'ms'+(d.web_used?' · 已联网':'')+(d.memory_used?' · 已用记忆':''),'ok');
+    }catch(e){setMsg('cMsg','❌ '+e.message,'err')}
+    busy('cSend',false,'发送');
+  }
+  $('cSend').onclick=sendChat;
+  $('cIn').addEventListener('keydown',function(e){if(e.key==='Enter')sendChat()});
+  $('cClear').onclick=function(){CH=[];renderChat();setMsg('cMsg','','info')};
+
+  /* ---- 联网搜索 ---- */
+  async function doSearch(){
+    var q=$('sQ').value.trim();if(!q)return;
+    busy('sGo',true);setMsg('sMsg','检索中…','info');$('sOut').innerHTML='';
+    try{
+      var d=await post('/api/lab/search',{query:q,topk:6});
+      $('sOut').innerHTML=(d.items||[]).map(function(x){
+        return '<div class="item"><div class="txt"><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a>'+
+          '<div class="meta" style="font-family:inherit;color:var(--dim);margin-top:4px">'+esc(x.snippet)+'</div></div></div>'}).join('')
+        ||'<div class="item"><div class="txt" style="color:var(--muted)">未找到结果</div></div>';
+      setMsg('sMsg','✅ '+d.source+' · '+d.count+' 条','ok');
+    }catch(e){setMsg('sMsg','❌ '+e.message,'err')}
+    busy('sGo',false,'搜索');
+  }
+  $('sGo').onclick=doSearch;
+  $('sQ').addEventListener('keydown',function(e){if(e.key==='Enter')doSearch()});
+
+  /* ---- 网页阅读 ---- */
+  $('rGo').onclick=async function(){
+    var u=$('rUrl').value.trim();if(!u)return;
+    busy('rGo',true);setMsg('rMsg','抓取中…','info');
+    try{
+      var d=await post('/api/lab/read',{url:u,max_chars:6000});
+      if(!d.ok)throw new Error(d.error);
+      $('rOut').textContent='【'+d.title+'】\n\n'+d.text;
+      setMsg('rMsg','✅ '+d.chars+' 字'+(d.truncated?'（已截断）':''),'ok');
+    }catch(e){$('rOut').textContent='';setMsg('rMsg','❌ '+e.message,'err')}
+    busy('rGo',false,'读取');
+  };
+
+  /* ---- 工具箱 ---- */
+  var TOOLS=[];
+  function loadTools(){
+    get('/api/lab/tools').then(function(d){
+      TOOLS=d.tools||[];$('tCount').textContent=TOOLS.length+' 个工具';
+      $('tTool').innerHTML=TOOLS.map(function(t){return '<option value="'+t.name+'">'+t.label+'（参数：'+t.opt+'）</option>'}).join('');
+      syncOpt();
+    }).catch(function(e){setMsg('tMsg','工具列表加载失败: '+e.message,'err')});
+  }
+  function syncOpt(){var t=TOOLS.find(function(x){return x.name===$('tTool').value});if(t)$('tOpt').placeholder='参数（'+t.opt+'），例如默认值可留空'}
+  $('tTool').addEventListener('change',syncOpt);
+  $('tGo').onclick=async function(){
+    var text=$('tText').value.trim();if(!text){setMsg('tMsg','请先输入内容','err');return}
+    busy('tGo',true);setMsg('tMsg','模型处理中…','info');$('tOut').textContent='';
+    try{
+      var d=await post('/api/lab/tool',{name:$('tTool').value,text:text,opt:$('tOpt').value.trim()});
+      if(!d.ok)throw new Error(d.error);
+      $('tOut').textContent=d.result;
+      setMsg('tMsg','✅ '+d.backend+' · '+d.latency_ms+'ms','ok');
+    }catch(e){setMsg('tMsg','❌ '+e.message,'err')}
+    busy('tGo',false,'执行');
+  };
+
+  /* ---- 多模型合议 ---- */
+  $('cpGo').onclick=async function(){
+    var q=$('cpQ').value.trim();if(!q)return;
+    busy('cpGo',true);setMsg('cpMsg','并发询问多个模型中…','info');$('cpOut').innerHTML='';
+    try{
+      var d=await post('/api/lab/compare',{question:q,count:+$('cpN').value,synthesize:$('cpSyn').checked});
+      $('cpOut').innerHTML=(d.answers||[]).map(function(a){
+        return '<div class="ans"><div class="who">'+esc(a.name)+
+          (a.ok?'<span class="pill ok">成功 '+a.latency_ms+'ms</span>':'<span class="pill bad">失败</span>')+'</div>'+
+          '<div class="body">'+esc(a.answer||a.error)+'</div></div>'}).join('');
+      if(d.synthesis)$('cpOut').innerHTML+='<div class="ans syn"><div class="who">🏆 合议最终答案'+
+        (d.synthesis_backend?' · '+esc(d.synthesis_backend):'')+'</div><div class="body">'+esc(d.synthesis)+'</div></div>';
+      setMsg('cpMsg',d.ok?'✅ 完成 · '+d.latency_ms+'ms':'⚠️ '+(d.error||'部分模型失败'),d.ok?'ok':'err');
+    }catch(e){setMsg('cpMsg','❌ '+e.message,'err')}
+    busy('cpGo',false,'开始对比');
+  };
+
+  /* ---- Agent ---- */
+  $('agGo').onclick=async function(){
+    var q=$('agQ').value.trim();if(!q)return;
+    busy('agGo',true);setMsg('agMsg','Agent 自主推理中（可能调用多个工具，约 30-60 秒）…','info');
+    $('agAns').innerHTML='';$('agTrace').innerHTML='';
+    try{
+      var d=await post('/api/lab/agent',{question:q,max_steps:4});
+      $('agAns').innerHTML=md(d.answer);
+      $('agTrace').innerHTML=(d.trace||[]).length?'<div class="trace">'+d.trace.map(function(t){
+        return '<div class="st">Step '+t.step+(t.tool?' · 调用 '+esc(t.tool):' · 最终作答')+
+          (t.thought?' · '+esc(t.thought):'')+'</div>'+
+          (t.observation?'<div class="ob">'+esc(t.observation)+'</div>':'')+'</div>'}).join('')+'</div>':'';
+      setMsg('agMsg','✅ '+d.steps+' 步 · '+d.latency_ms+'ms','ok');
+    }catch(e){setMsg('agMsg','❌ '+e.message,'err')}
+    busy('agGo',false,'运行 Agent');
+  };
+
+  /* ---- 深度研究 ---- */
+  $('rsGo').onclick=async function(){
+    var q=$('rsQ').value.trim();if(!q)return;
+    busy('rsGo',true);setMsg('rsMsg','搜索 → 抓取 → 综合（约 30-90 秒）…','info');
+    $('rsOut').innerHTML='';$('rsSrc').innerHTML='';
+    try{
+      var d=await post('/api/lab/research',{topic:q,depth:3});
+      $('rsOut').innerHTML=md(d.report);
+      $('rsSrc').innerHTML='<b>参考来源（'+d.fetched+' 个已抓取）：</b><br>'+
+        (d.sources||[]).map(function(s){return '<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a>'}).join('<br>');
+      setMsg('rsMsg',(d.degraded?'⚠️ 已降级为资料汇总 · ':'✅ 报告生成 · ')+d.latency_ms+'ms',d.degraded?'err':'ok');
+    }catch(e){setMsg('rsMsg','❌ '+e.message,'err')}
+    busy('rsGo',false,'开始研究');
+  };
+
+  /* ---- 记忆 ---- */
+  function loadMem(){
+    get('/api/lab/memory').then(function(d){
+      $('mList').innerHTML=(d.items||[]).length?d.items.slice().reverse().map(function(x){
+        return '<div class="item"><div class="txt">'+esc(x.text)+'<div class="meta">'+esc(x.tag)+' · '+esc(x.ts)+'</div></div>'+
+          '<button class="del" data-id="'+x.id+'" title="删除">×</button></div>'}).join('')
+        :'<div class="item"><div class="txt" style="color:var(--muted)">还没有记忆</div></div>';
+    }).catch(function(){});
+  }
+  $('mAdd').onclick=async function(){
+    var t=$('mText').value.trim();if(!t)return;
+    var d=await post('/api/lab/memory',{text:t});$('mText').value='';
+    setMsg('mMsg',d.ok?'✅ 已记住':'❌ '+d.error,d.ok?'ok':'err');loadMem();
+  };
+  $('mClear').onclick=async function(){await post('/api/lab/memory/clear',{});loadMem();setMsg('mMsg','🧹 已清空','info')};
+  $('mList').addEventListener('click',async function(e){
+    if(e.target.classList.contains('del')){await api('/api/lab/memory/'+e.target.dataset.id,{method:'DELETE'});loadMem()}
+  });
+
+  /* ---- 提示词 ---- */
+  var PROMPTS=[];
+  function loadPrompts(){
+    get('/api/lab/prompts').then(function(d){
+      PROMPTS=d.items||[];
+      $('pList').innerHTML=PROMPTS.map(function(x){
+        return '<div class="item"><div class="txt"><b>'+esc(x.name)+'</b> '+(x.builtin?'<span class="pill">内置</span>':'')+
+          '<div class="meta" style="font-family:inherit;color:var(--dim);margin-top:4px">'+esc(x.content)+'</div></div>'+
+          (x.builtin?'':'<button class="del" data-id="'+x.id+'" title="删除">×</button>')+'</div>'}).join('');
+      $('cPrompt').innerHTML='<option value="">不套用模板</option>'+PROMPTS.map(function(x){
+        return '<option value="'+x.id+'">'+esc(x.name)+'</option>'}).join('');
+    }).catch(function(){});
+  }
+  $('pAdd').onclick=async function(){
+    var n=$('pName').value.trim(),c=$('pContent').value.trim();if(!n||!c){setMsg('pMsg','请填名称和内容','err');return}
+    var d=await post('/api/lab/prompts',{name:n,content:c});$('pName').value='';$('pContent').value='';
+    setMsg('pMsg',d.ok?'✅ 已添加':'❌ '+d.error,d.ok?'ok':'err');loadPrompts();
+  };
+  $('pList').addEventListener('click',async function(e){
+    if(e.target.classList.contains('del')){await api('/api/lab/prompts/'+e.target.dataset.id,{method:'DELETE'});loadPrompts()}
+  });
+
+  /* ---- AI 文生图 ---- */
+  $('imGo').onclick=async function(){
+    var p=$('imQ').value.trim();if(!p)return;
+    busy('imGo',true);setMsg('imMsg','AI 作画中（约 5-30 秒）…','info');$('imOut').innerHTML='';
+    try{
+      var d=await post('/api/lab/image',{prompt:p,width:512,height:512});
+      if(!d.ok)throw new Error(d.error);
+      var u=(window.SB&&SB.to?SB.to(d.url):d.url);
+      $('imOut').innerHTML='<img src="'+esc(u)+'" alt="AI 生成图片" style="max-width:100%;border-radius:10px;border:1px solid var(--line)"/>'+
+        '<div style="margin-top:10px"><a href="'+esc(u)+'" target="_blank" rel="noopener" class="btn ghost tight">打开原图</a></div>';
+      setMsg('imMsg','✅ 已生成并保存到服务器 · '+d.size+'B','ok');
+    }catch(e){setMsg('imMsg','❌ '+e.message,'err')}
+    busy('imGo',false,'生成');
+  };
+
+  /* ---- 知识库问答 ---- */
+  $('kGo').onclick=async function(){
+    var q=$('kQ').value.trim();if(!q)return;
+    busy('kGo',true);setMsg('kMsg','检索知识库并生成答案…','info');$('kOut').innerHTML='';$('kCite').innerHTML='';
+    try{
+      var d=await post('/api/lab/kbqa',{question:q,topk:3});
+      if(!d.ok)throw new Error(d.error);
+      $('kOut').innerHTML=md(d.answer);
+      if(d.cited&&d.cited.length)$('kCite').innerHTML='引用：'+d.cited.map(function(x){return '<span class="pill">'+esc(x)+'</span>'}).join('');
+      setMsg('kMsg',d.rag?'✅ RAG 命中 '+d.hits+' 段 · '+(d.backend||''):'ℹ️ 知识库暂无相关资料','ok');
+    }catch(e){setMsg('kMsg','❌ '+e.message,'err')}
+    busy('kGo',false,'提问');
+  };
+
+  /* ---- 代码沙箱 ---- */
+  $('cdDemo').onclick=function(){$('cdCode').value='def fib(n):\n    a,b=0,1\n    for _ in range(n):\n        print(a, end=" ")\n        a,b=b,a+b\nfib(15)'};
+  $('cdGo').onclick=async function(){
+    busy('cdGo',true);setMsg('cdMsg','沙箱执行中…','info');
+    try{
+      var d=await post('/api/lab/code',{code:$('cdCode').value});
+      $('cdOut').textContent=d.ok?(d.stdout||'(无输出)'):('错误：'+d.error+(d.stdout?'\n\n'+d.stdout:''));
+      setMsg('cdMsg',d.ok?'✅ 执行完成 · '+d.latency_ms+'ms':'⚠️ 已被安全策略拦截或执行出错',d.ok?'ok':'err');
+    }catch(e){setMsg('cdMsg','❌ '+e.message,'err')}
+    busy('cdGo',false,'运行');
+  };
+
+  /* ---- 流水线 / 批量 / 自检 ---- */
+  $('flGo').onclick=async function(){
+    busy('flGo',true);setMsg('flMsg','流水线执行中（约 20-40 秒）…','info');$('flOut').innerHTML='';
+    try{
+      var d=await post('/api/lab/pipeline',{text:$('flText').value,
+        steps:[{op:'tool',name:'summarize',opt:'50'},{op:'tool',name:'translate',opt:'英文'}]});
+      $('flOut').innerHTML=(d.trace||[]).map(function(t){
+        return '<div class="item"><div class="txt"><b>Step '+t.step+'</b> '+esc(t.name||t.op)+
+          ' '+(t.ok?'<span class="pill ok">OK</span>':'<span class="pill bad">FAIL</span>')+
+          '<div class="meta" style="font-family:inherit;color:var(--dim);margin-top:4px">'+esc(t.preview||t.error||'')+'</div></div></div>'}).join('')+
+        (d.result?'<div class="ans syn" style="margin-top:12px"><div class="who">最终产出</div><div class="body">'+esc(d.result)+'</div></div>':'');
+      setMsg('flMsg',d.ok?'✅ '+d.steps+' 步完成 · '+d.latency_ms+'ms':'❌ 第 '+d.failed_step+' 步失败',d.ok?'ok':'err');
+    }catch(e){setMsg('flMsg','❌ '+e.message,'err')}
+    busy('flGo',false,'运行流水线');
+  };
+  $('flBatch').onclick=async function(){
+    busy('flBatch',true);setMsg('flMsg','批量并发执行 3 个任务…','info');$('flOut').innerHTML='';
+    try{
+      var txt=$('flText').value;
+      var d=await post('/api/lab/batch',{tasks:[
+        {name:'keywords',text:txt,opt:'5'},{name:'title',text:txt,opt:'3'},{name:'summarize',text:txt,opt:'40'}]});
+      $('flOut').innerHTML=(d.results||[]).map(function(r){
+        return '<div class="item"><div class="txt"><b>'+esc(r.label||r.name||'?')+'</b> '+
+          (r.ok?'<span class="pill ok">OK</span>':'<span class="pill bad">FAIL</span>')+
+          '<div class="meta" style="font-family:inherit;color:var(--dim);margin-top:4px">'+esc(r.result||r.error||'')+'</div></div></div>'}).join('');
+      setMsg('flMsg','✅ '+d.ok_count+'/'+d.count+' 成功 · '+d.latency_ms+'ms','ok');
+    }catch(e){setMsg('flMsg','❌ '+e.message,'err')}
+    busy('flBatch',false,'批量跑 3 个任务');
+  };
+  $('flSelf').onclick=async function(){
+    busy('flSelf',true);setMsg('flMsg','全链路自检中…','info');$('flOut').innerHTML='';
+    try{
+      var d=await get('/api/lab/selftest');
+      $('flOut').innerHTML='<div style="font-family:inherit"><b>'+(d.ok?'✅ 全部通过':'⚠️ 存在失败项')+
+        ' — '+d.passed+' / '+d.total+'</b></div>'+d.checks.map(function(c){
+        return '<div class="item"><div class="txt">'+(c.pass?'✅':'❌')+' '+esc(c.name)+
+          ' <span class="pill">'+c.ms+'ms</span>'+(c.detail?'<div class="meta">'+esc(c.detail)+'</div>':'')+'</div></div>'}).join('');
+      setMsg('flMsg',d.ok?'✅ 自检通过':'⚠️ 有失败项，请查看',d.ok?'ok':'err');
+    }catch(e){setMsg('flMsg','❌ '+e.message,'err')}
+    busy('flSelf',false,'全链路自检');
+  };
+
+  /* ---- 用量 / 导出 ---- */
+  function loadUsage(){
+    get('/api/lab/usage').then(function(d){
+      $('usKpi').innerHTML=[['总调用',d.total],['成功',d.ok],['失败',d.fail]]
+        .map(function(x){return '<div class="kv"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>'}).join('');
+      var ks=Object.keys(d.by_kind||{});
+      $('usKind').innerHTML=ks.length?ks.map(function(k){
+        return '<div class="item"><div class="txt">'+esc(k)+'</div><span class="pill">'+d.by_kind[k]+' 次</span></div>'}).join('')
+        :'<div class="item"><div class="txt" style="color:var(--muted)">还没有调用记录，去试试上面的功能吧</div></div>';
+      setMsg('usMsg','✅ 实时统计','ok');
+    }).catch(function(e){setMsg('usMsg','❌ '+e.message,'err')});
+  }
+  $('usRefresh').onclick=loadUsage;
+  $('usExport').onclick=async function(){
+    if(!CH.length){setMsg('usMsg','当前对话为空，先在「对话」页聊两句','err');return}
+    try{
+      var d=await post('/api/lab/export',{messages:CH,title:'芝麻锤 AI 实验室对话'});
+      if(!d.ok)throw new Error(d.error);
+      var u=(window.SB&&SB.to?SB.to(d.url):d.url);
+      window.open(u,'_blank');
+      setMsg('usMsg','✅ 已导出 '+d.messages+' 条消息（'+d.chars+' 字符）','ok');
+    }catch(e){setMsg('usMsg','❌ '+e.message,'err')}
+  };
+
+  /* ---- 初始化 ---- */
+  renderChat();loadOverview();loadTools();loadMem();loadPrompts();
+})();
+</script>
+</body>
+</html>

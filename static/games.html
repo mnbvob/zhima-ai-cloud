@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>芝麻锤 · 游戏厅</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  h1{font-size:20px;margin:0}
+  a.back{color:#9aa0ab;font-size:13px;text-decoration:none}
+  .desc{color:#9aa0ab;font-size:13px;margin:0 0 12px}
+  .sec{font-size:14px;font-weight:700;margin:18px 0 8px;color:#ffb15c}
+  .gen{background:#161a22;border-radius:14px;padding:14px;margin-bottom:8px}
+  .gen input{width:100%;background:#0c0e12;border:0;border-radius:10px;color:#e8eaed;padding:12px;font-size:14px;outline:none}
+  .gen button{width:100%;margin-top:10px;background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:700}
+  .msg{margin-top:10px;font-size:13px;color:#e6b84a;min-height:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .g{background:#161a22;border-radius:14px;padding:14px;display:block;text-decoration:none;color:#e8eaed}
+  .g .t{font-size:14px;font-weight:700;margin-bottom:4px}
+  .g .p{font-size:12px;color:#9aa0ab;margin-bottom:8px}
+  .g .play{display:inline-block;background:#27c08a;color:#06281c;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700}
+  .empty{color:#9aa0ab;font-size:14px;text-align:center;padding:24px;grid-column:1/-1}
+  .g{position:relative}
+  .gdel{position:absolute;top:8px;right:8px;background:transparent;border:1px solid #2a2f3a;color:#9aa0ab;border-radius:8px;width:26px;height:26px;font-size:14px;cursor:pointer;padding:0;line-height:1}
+  .gdel:hover{color:#fff;background:#e04b3c;border-color:#e04b3c}
+  .eng{display:inline-block;margin-left:8px;font-size:11px;color:#9aa0ab;border:1px solid #2a2f3a;border-radius:6px;padding:1px 7px}
+  .eng.ai{color:#27c08a;border-color:#27c08a}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#9aa0ab;cursor:pointer}
+  .btnclear{background:transparent;border:1px solid #2a2f3a;color:#9aa0ab;border-radius:9px;padding:6px 12px;font-size:12px;cursor:pointer}
+</style>
+<body>
+<div class="top"><h1>🎮 芝麻锤游戏厅</h1><a class="back" href="/">← 主页</a></div>
+
+<div class="sec">🕹️ 内置经典（即开即玩，无需 AI）</div>
+<div class="grid" id="builtinGrid"><div class="empty">加载中…</div></div>
+
+<div class="sec">🤖 AI 互动（由最强免费大模型实时驱动）</div>
+<div class="grid">
+  <a class="g" href="/builtin/adventure.html" target="_blank">
+    <div class="t">🗺️ AI 文字冒险</div><div class="p">沉浸式剧情，你做选择 AI 续写</div><span class="play">▶ 开玩</span>
+  </a>
+</div>
+
+<div class="sec">🛠️ AI 代码工坊（一句话生成网页游戏）</div>
+<div class="gen">
+  <input id="gp" placeholder="想玩什么？例如：贪吃蛇 / 2048 / 打地鼠 / 躲避方块">
+  <button onclick="make()">⚡ 生成游戏</button>
+  <label class="chk"><input type="checkbox" id="forceAi"> 🤖 AI 原创（较慢，自动校验）</label>
+  <div class="msg" id="msg"></div>
+</div>
+
+<div class="sec">💾 我的游戏库 <button class="btnclear" onclick="clearAll()" style="float:right">🗑 清空</button></div>
+<div class="grid" id="grid"><div class="empty">加载中…</div></div>
+
+<script src="/core.js"></script>
+<script>
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+const BUILTIN=[
+  {t:'2048',p:'合并数字挑战 2048',f:'2048.html'},
+  {t:'🐍 贪吃蛇',p:'经典 Snake',f:'snake.html'},
+  {t:'🧱 躲避方块',p:'左右闪避下落方块',f:'dodge.html'},
+  {t:'✈️ 飞机大战',p:'自动射击击落敌机',f:'shooter.html'},
+  {t:'🎯 弹球打砖块',p:'挡板反弹消光砖块',f:'breakout.html'},
+  {t:'🃏 记忆翻牌',p:'配对练记忆',f:'memory.html'},
+  {t:'⭕ 井字棋',p:'对战 AI',f:'tictactoe.html'},
+  {t:'🔨 打地鼠',p:'反应力挑战',f:'whack.html'},
+];
+(function(){const g=document.getElementById('builtinGrid');g.innerHTML='';BUILTIN.forEach(b=>{const a=document.createElement('a');a.className='g';a.href=SB.to('/builtin/'+b.f);a.target='_blank';a.innerHTML='<div class="t">🎮 '+b.t+'</div><div class="p">'+b.p+'</div><span class="play">▶ 开玩</span>';g.appendChild(a);});})();
+async function make(){
+  const p=document.getElementById('gp').value.trim();
+  if(!p){document.getElementById('msg').textContent='请输入游戏描述';return;}
+  const forceAi=document.getElementById('forceAi').checked;
+  document.getElementById('msg').textContent=forceAi?'🤖 AI 正在原创代码（约 10-60 秒，自动校验）…':'⚡ 正在准备游戏…';
+  try{
+    const r=await fetch(SB.to('/api/make_game'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,force_ai:forceAi})});
+    const j=await r.json();
+    if(j.ok){
+      const eng=j.engine==='ai'?'AI 原创':(j.matched?'可玩模板 · '+j.matched:'可玩模板');
+      const m=document.getElementById('msg'); const url=SB.to(j.url);
+      m.textContent='';
+      m.appendChild(document.createTextNode('✅ 已生成：'+j.title+'（'+eng+'）　'));
+      const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener';
+      a.textContent='▶ 立即开玩'; a.style.cssText='color:#27c08a;font-weight:700;text-decoration:underline;cursor:pointer';
+      m.appendChild(a);
+      load(); window.open(url,'_blank');
+    }
+    else document.getElementById('msg').textContent='❌ '+(j.msg||'生成失败');
+  }catch(e){ document.getElementById('msg').textContent='生成失败，请重试'; }
+}
+async function delGame(id,title){
+  if(!confirm('确定删除「'+title+'」吗？此操作不可恢复。'))return;
+  try{
+    const r=await fetch(SB.to('/api/games/'+id),{method:'DELETE'}); const j=await r.json();
+    if(j.ok) load(); else alert('删除失败：'+(j.msg||'未知原因'));
+  }catch(e){ alert('删除失败：'+e); }
+}
+async function clearAll(){
+  if(!confirm('确定清空我的游戏库吗？此操作不可恢复。'))return;
+  try{
+    const r=await fetch(SB.to('/api/games/clear'),{method:'POST'}); const j=await r.json();
+    if(j.ok){document.getElementById('msg').textContent=j.msg;load();}
+  }catch(e){ alert('清空失败：'+e); }
+}
+async function load(){
+  try{
+    const r=await fetch(SB.to('/api/games')); const j=await r.json();
+    const grid=document.getElementById('grid'); grid.innerHTML='';
+    const games=(j.games||[]);
+    if(!games.length){grid.innerHTML='<div class="empty">还没有游戏，生成一个吧！</div>';return;}
+    games.forEach(g=>{
+      const isAi=g.engine==='ai';
+      const d=document.createElement('div'); d.className='g';
+      // XSS 防护：标题/描述来自用户输入，转义后再拼 innerHTML
+      d.innerHTML='<button class="gdel" title="删除">✕</button>'+
+        '<a href="'+SB.to('/game/'+esc(g.id)+'.html')+'" target="_blank" style="text-decoration:none;color:inherit;display:block">'+
+        '<div class="t">🎮 '+esc(g.title||g.id)+'</div><div class="p">'+esc(g.prompt||'')+'</div>'+
+        '<span class="play">▶ 开玩</span><span class="eng '+(isAi?'ai':'')+'">'+(isAi?'AI 原创':'可玩模板')+'</span></a>';
+      d.querySelector('.gdel').onclick=()=>delGame(g.id,g.title||g.id);
+      grid.appendChild(d);
+    });
+  }catch(e){}
+}
+load();
+</script>
+</body></html>

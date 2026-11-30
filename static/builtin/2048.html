@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>2048 · 芝麻锤</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
+  h1{font-size:30px;margin:8px 0;letter-spacing:1px}
+  .bar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  .score{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px}
+  .score b{color:#ffb15c}
+  .board{position:relative;width:min(92vw,360px);height:min(92vw,360px);background:#161a22;border-radius:14px;padding:10px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:10px;touch-action:none}
+  .cell{background:#0c0e12;border-radius:8px}
+  .tile{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:800;border-radius:8px;transition:all .12s ease}
+  button{margin-top:14px;background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}
+  .hint{color:#9aa0ab;font-size:13px;margin-top:10px;text-align:center;line-height:1.6}
+  .over{position:absolute;inset:0;background:rgba(12,14,18,.86);border-radius:14px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5}
+  .over.show{display:flex}
+  .over h2{margin:0;font-size:24px}
+</style>
+<body>
+<h1>2048</h1>
+<div class="bar"><div class="score">得分 <b id="s">0</b></div><div class="score">最高 <b id="best">0</b></div></div>
+<div class="board" id="board">
+  <div class="over" id="over"><h2 id="ovt">游戏结束</h2><button onclick="restart()">再来一局</button></div>
+</div>
+<button onclick="restart()">重新开始</button>
+<div class="hint">方向键 / 滑动屏幕 移动方块，相同数字合并。<br>目标：凑出 2048！</div>
+<script>
+const N=4, board=document.getElementById('board'), over=document.getElementById('over');
+let grid, score=0, best=+(localStorage.getItem('g2048best')||0);
+document.getElementById('best').textContent=best;
+function empty(){return Array.from({length:N},()=>Array(N).fill(0));}
+function spawn(){let e=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!grid[y][x])e.push([x,y]);if(!e.length)return;let p=e[Math.floor(Math.random()*e.length)];grid[p[1]][p[0]]=Math.random()<0.9?2:4;}
+function draw(){[...board.querySelectorAll('.tile')].forEach(t=>t.remove());const pad=10,gw=board.clientWidth-pad*2,gap=10,sz=(gw-gap*(N-1))/N;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=grid[y][x];if(!v)continue;let t=document.createElement('div');t.className='tile';
+    t.style.width=sz+'px';t.style.height=sz+'px';t.style.left=(pad+x*(sz+gap))+'px';t.style.top=(pad+y*(sz+gap))+'px';t.textContent=v;
+    t.style.background=v<=4?'#3a3f4b':v<=8?'#e9a23b':v<=32?'#ef7d2a':v<=64?'#ec5f1f':v<=256?'#f6b73c':v<=512?'#f7a72f':v<=1024?'#f59b2a':v<2048?'#ffcf3a':'#ffd84a';
+    t.style.color=v<=4?'#fff':'#1a1208';t.style.fontSize=(v<100?26:(v<1000?20:16))+'px';board.appendChild(t);}}
+function slideLeft(row){let nums=row.filter(v=>v),out=[],i=0;while(i<nums.length){if(i+1<nums.length&&nums[i]===nums[i+1]){out.push(nums[i]*2);score+=nums[i]*2;i+=2;}else{out.push(nums[i]);i++;}}while(out.length<N)out.push(0);return out;}
+function transpose(g){return g[0].map((_,x)=>g.map(r=>r[x]));}
+function rev(g){return g.map(r=>[...r].reverse());}
+function moveLeft(){let moved=false;for(let y=0;y<N;y++){const before=grid[y].join();grid[y]=slideLeft(grid[y]);if(grid[y].join()!==before)moved=true;}return moved;}
+function move(dir){const before=JSON.stringify(grid);
+  if(dir===3)moveLeft();
+  else if(dir===1){grid=rev(grid);moveLeft();grid=rev(grid);}
+  else if(dir===0){grid=transpose(grid);moveLeft();grid=transpose(grid);}
+  else if(dir===2){grid=transpose(grid);grid=rev(grid);moveLeft();grid=rev(grid);grid=transpose(grid);}
+  if(JSON.stringify(grid)!==before)spawn();
+  draw();document.getElementById('s').textContent=score;
+  if(score>best){best=score;localStorage.setItem('g2048best',best);document.getElementById('best').textContent=best;}
+  if(!movesLeft()){over.classList.add('show');document.getElementById('ovt').textContent=has2048()?'🎉 你赢了！':'游戏结束';}}
+function has2048(){return grid.flat().includes(2048);}
+function movesLeft(){for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!grid[y][x])return true;if(x<N-1&&grid[y][x]===grid[y][x+1])return true;if(y<N-1&&grid[y][x]===grid[y+1][x])return true;}return false;}
+function restart(){grid=empty();score=0;document.getElementById('s').textContent=0;over.classList.remove('show');spawn();spawn();draw();}
+addEventListener('keydown',e=>{const k={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3}[e.key];if(k!=null)e.preventDefault(),move(k);});
+let sx=0,sy=0;board.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+board.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>24||Math.abs(dy)>24)move(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));});
+restart();
+</script>
+
+
+<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->
+<style>
+#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;
+  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);
+  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,"PingFang SC",sans-serif;
+  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);
+  -webkit-tap-highlight-color:transparent}
+#zmGameBack.show{display:inline-flex}
+#zmGameBack:active{transform:scale(.95)}
+</style>
+<a id="zmGameBack" href="/portal.html" title="返回芝麻锤">‹ 返回</a>
+<script>
+(function(){
+  try{
+    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）
+    var b=document.getElementById('zmGameBack'); if(!b) return;
+    var sc=new URLSearchParams(location.search).get('sharecode');
+    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);
+    b.classList.add('show');
+    b.addEventListener('click',function(e){
+      // 有历史记录则优先回退，避免又开一个新页
+      if(history.length>1){ e.preventDefault(); history.back(); }
+    });
+  }catch(_){}
+})();
+</script>
+
+<script src="/gameai.js"></script>

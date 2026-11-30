@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>打地鼠 · 芝麻锤</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px;gap:12px}
+  h1{font-size:26px;margin:6px 0}
+  .bar{display:flex;gap:10px}.score{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px}.score b{color:#ffb15c}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(92vw,330px)}
+  .hole{aspect-ratio:1;background:#161a22;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:46px;cursor:pointer;user-select:none;overflow:hidden;transition:background .1s}
+  .hole.up{background:#ff5a3c}
+  button{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}
+  .hint{color:#9aa0ab;font-size:13px;text-align:center;line-height:1.6}
+</style>
+<body>
+<h1>🔨 打地鼠</h1>
+<div class="bar"><div class="score">得分 <b id="s">0</b></div><div class="score">时间 <b id="t">30</b>s</div></div>
+<div class="grid" id="grid"></div>
+<button id="btn">开始</button>
+<div class="hint">地鼠冒头时快点它！30 秒内打中越多分越高。</div>
+<script>
+const grid=document.getElementById('grid');let holes=[],score=0,time=30,timer=null,spawnT=null,running=false;
+for(let i=0;i<9;i++){const h=document.createElement('div');h.className='hole';h.onclick=()=>hit(i);grid.appendChild(h);holes.push(h);}
+function hit(i){if(!running||!holes[i].classList.contains('up'))return;holes[i].classList.remove('up');holes[i].textContent='';score++;document.getElementById('s').textContent=score;}
+function spawn(){holes.forEach(h=>{h.classList.remove('up');h.textContent='';});if(!running)return;const i=Math.floor(Math.random()*9);holes[i].classList.add('up');holes[i].textContent='🐹';spawnT=setTimeout(spawn,520+Math.random()*420);}
+function tick(){time--;document.getElementById('t').textContent=time;if(time<=0)stop();}
+function stop(){running=false;clearInterval(timer);clearTimeout(spawnT);holes.forEach(h=>{h.classList.remove('up');h.textContent='';});document.getElementById('btn').textContent='再来一局';document.getElementById('btn').onclick=start;}
+function start(){score=0;time=30;document.getElementById('s').textContent=0;document.getElementById('t').textContent=30;running=true;document.getElementById('btn').textContent='结束';document.getElementById('btn').onclick=stop;timer=setInterval(tick,1000);spawn();}
+</script>
+
+
+<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->
+<style>
+#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;
+  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);
+  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,"PingFang SC",sans-serif;
+  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);
+  -webkit-tap-highlight-color:transparent}
+#zmGameBack.show{display:inline-flex}
+#zmGameBack:active{transform:scale(.95)}
+</style>
+<a id="zmGameBack" href="/portal.html" title="返回芝麻锤">‹ 返回</a>
+<script>
+(function(){
+  try{
+    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）
+    var b=document.getElementById('zmGameBack'); if(!b) return;
+    var sc=new URLSearchParams(location.search).get('sharecode');
+    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);
+    b.classList.add('show');
+    b.addEventListener('click',function(e){
+      // 有历史记录则优先回退，避免又开一个新页
+      if(history.length>1){ e.preventDefault(); history.back(); }
+    });
+  }catch(_){}
+})();
+</script>
+
+<script src="/gameai.js"></script>

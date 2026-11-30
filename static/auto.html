@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0d0b09" />
+<title>芝麻锤 · 进去自动建服务器</title>
+<link rel="icon" type="image/png" href="/icon.png" />
+<style>
+  :root{--bg:#0d0b09;--s1:#171310;--s2:#201a13;--line:rgba(255,157,61,.18);--line2:rgba(255,157,61,.38);
+    --tx:#f2e9dc;--dim:#b8a894;--mut:#8a7c6c;--acc:#ff9d3d;--acc2:#ffb15c;--accs:rgba(255,157,61,.12);
+    --ok:#4ade9b;--bad:#ff6b5e;--r:14px;--mono:ui-monospace,Menlo,Consolas,monospace;
+    --sans:'Noto Sans SC',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:16px;line-height:1.65;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;padding-bottom:calc(30px + env(safe-area-inset-bottom,0px));
+    background-image:radial-gradient(900px 400px at 50% -150px,rgba(255,157,61,.14),transparent 70%)}
+  a{color:var(--acc);text-decoration:none}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 16px 0}
+  header{display:flex;align-items:center;gap:10px;padding:6px 0 16px}
+  .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;
+    background:linear-gradient(160deg,#ffb15c,#e07a1a);box-shadow:0 0 22px rgba(255,157,61,.3)}
+  .logo svg{width:20px;height:20px;fill:#1a1208}
+  .brand{font-family:var(--mono);font-weight:700;font-size:17px} .brand b{color:var(--acc)}
+  header .sp{flex:1}
+  .back{font-size:13px;color:var(--dim);border:1px solid var(--line);padding:8px 12px;border-radius:9px}
+  .hero{text-align:center;padding:12px 2px 18px}
+  .ic{width:76px;height:76px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;
+    background:linear-gradient(155deg,#2a2016,#17120d);border:1px solid var(--line2);
+    box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 34px rgba(255,157,61,.15)}
+  .ic svg{width:40px;height:40px;fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .hero h1{margin:0 0 6px;font-size:25px;font-weight:800;line-height:1.3} .hero h1 em{font-style:normal;color:var(--acc)}
+  .lede{margin:0;color:var(--dim);font-size:14px}
+  .pill{display:inline-flex;align-items:center;gap:7px;margin-top:14px;font-size:12px;color:var(--ok);
+    background:rgba(74,222,155,.09);border:1px solid rgba(74,222,155,.28);padding:7px 13px;border-radius:20px;font-family:var(--mono)}
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);animation:bl 1.4s infinite}
+  @keyframes bl{50%{opacity:.35}}
+  .card{background:linear-gradient(170deg,var(--s2),var(--s1));border:1px solid var(--line);border-radius:var(--r);
+    padding:18px;margin-bottom:14px}
+  .card.pri{border-color:var(--line2)}
+  .ch{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+  .ch .n{font-family:var(--mono);font-size:11px;color:var(--acc);border:1px solid var(--line2);background:var(--accs);padding:2px 7px;border-radius:5px}
+  .ch h2{margin:0;font-size:16px;font-weight:700} .ch .tag{margin-left:auto;font-size:10px;font-family:var(--mono);
+    color:var(--ok);border:1px solid rgba(74,222,155,.3);padding:3px 8px;border-radius:20px}
+  .bar{height:9px;border-radius:9px;background:#0b0907;border:1px solid var(--line);overflow:hidden;margin:6px 0 10px}
+  .bar>i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff9d3d,#ffd39a);
+    box-shadow:0 0 14px rgba(255,157,61,.5);transition:width .5s ease}
+  .now{font-size:13.5px;color:var(--tx);min-height:22px;display:flex;align-items:center;gap:8px}
+  .now .dot{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none;animation:bl 1s infinite}
+  .now b{color:var(--ok)}
+  .log{margin-top:12px;border-top:1px solid rgba(255,157,61,.1);padding-top:10px;max-height:190px;overflow:auto;
+    font-family:var(--mono);font-size:11.5px;color:var(--mut);line-height:1.9}
+  .log div{display:flex;gap:8px} .log span{color:var(--acc);flex:none} .log b{color:var(--ok);font-weight:600}
+  .dev{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:4px}
+  .dev div{background:#0b0907;border:1px solid var(--line);border-radius:10px;padding:10px 11px;min-width:0}
+  .dev dt{font-size:10.5px;color:var(--mut);margin:0 0 3px} .dev dd{margin:0;font-family:var(--mono);font-size:12px;
+    color:var(--tx);word-break:break-all;line-height:1.45}
+  .files{margin-top:6px} .files .f{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,157,61,.08);font-size:12.5px}
+  .files .f:last-child{border-bottom:0} .files .f .k{font-family:var(--mono);font-size:10px;color:var(--ok);
+    border:1px solid rgba(74,222,155,.28);padding:1px 6px;border-radius:5px;flex:none}
+  .files .f .fn{font-family:var(--mono);color:var(--tx);word-break:break-all;flex:1} .files .f .sz{color:var(--mut);font-family:var(--mono);font-size:10.5px;flex:none}
+  pre.code{margin:10px 0 0;background:#0b0907;border:1px solid var(--line);border-radius:10px;padding:12px;
+    overflow:auto;max-height:230px;font-family:var(--mono);font-size:10.5px;line-height:1.65;color:#d8c9b4;white-space:pre}
+  pre.code .c{color:#8a7c6c} pre.code .k{color:#ff9d3d} pre.code .s{color:#4ade9b}
+  .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:12px;
+    font-size:16px;font-weight:800;text-decoration:none;margin-top:12px;
+    background:linear-gradient(150deg,#ffc273,#ff9d3d 55%,#ef8320);color:#1a1208;
+    border:1px solid rgba(255,220,170,.5);box-shadow:0 8px 26px rgba(255,157,61,.28)}
+  .btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--line);font-size:14px;font-weight:600;
+    box-shadow:none;min-height:48px}
+  .btn[hidden]{display:none}
+  .hint{color:var(--mut);font-size:12.5px;margin:10px 0 0}
+  .warn{background:rgba(255,107,94,.07);border:1px solid rgba(255,107,94,.3);border-radius:10px;
+    padding:12px 13px;font-size:13px;color:var(--dim);line-height:1.7} .warn b{color:var(--bad)}
+  .steps{margin:0;padding:0;list-style:none} .steps li{position:relative;padding:0 0 12px 30px;font-size:13.5px;color:var(--dim)}
+  .steps li:last-child{padding-bottom:0}
+  .steps li::before{content:"";position:absolute;left:4px;top:6px;width:9px;height:9px;border-radius:50%;
+    background:var(--acc);box-shadow:0 0 0 4px var(--accs)}
+  .steps li b{color:var(--tx)}
+  footer{text-align:center;color:var(--mut);font-size:11px;font-family:var(--mono);padding:18px 0 4px;line-height:1.8}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#241c14;border:1px solid var(--line2);
+    color:var(--tx);padding:11px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="logo"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm3 4 3 3-3 3m6 0h4"/></svg></span>
+    <span class="brand">芝麻锤<b>·</b>自动建站</span><span class="sp"></span>
+    <a class="back" id="backBtn" href="#">← 门户</a>
+  </header>
+
+  <div class="hero">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h16v5H4zM4 13h16v7H4z"/><path d="M7 6.5h.01M7 16.5h.01M11 6.5h6M11 16.5h6"/><path d="M12 9v4m0 0-2-2m2 2 2-2"/></svg></div>
+    <h1>进去就<em>自己建好</em></h1>
+    <p class="lede">自动检测手机 → 自动编写服务器代码 → 自动部署进容器</p>
+    <div class="pill"><i></i><span id="pillTx">已自动开始，你什么都不用做</span></div>
+  </div>
+
+  <section class="card pri">
+    <div class="ch"><span class="n">LIVE</span><h2>自动部署进度</h2><span class="tag" id="stateTag">运行中</span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="now" id="now"><span class="dot"></span><span>正在初始化…</span></div>
+    <div class="log" id="log"></div>
+    <a class="btn" id="openBtn" href="#" hidden>打开我的专属服务器 →</a>
+    <a class="btn ghost" id="dlBtn" href="#" hidden>下载为我生成的服务器代码</a>
+  </section>
+
+  <section class="card">
+    <div class="ch"><span class="n">01</span><h2>自动检测到的手机</h2><span class="tag ghost" id="detectTag" style="color:var(--mut);border-color:var(--line)">检测中</span></div>
+    <dl class="dev" id="dev">
+      <div><dt>机型</dt><dd id="dModel">…</dd></div>
+      <div><dt>CPU 架构</dt><dd id="dArch">…</dd></div>
+      <div><dt>Android</dt><dd id="dAnd">…</dd></div>
+      <div><dt>核数 / 内存</dt><dd id="dMem">…</dd></div>
+      <div><dt>网络</dt><dd id="dNet">…</dd></div>
+      <div><dt>屏幕</dt><dd id="dScr">…</dd></div>
+      <div><dt>区域 / 语言</dt><dd id="dTz">…</dd></div>
+      <div><dt>并发 / 缓存</dt><dd id="dWk">…</dd></div>
+    </dl>
+    <p class="hint">以上由页面自动采集、服务端自动解析，不需要你填写或点任何按钮。</p>
+  </section>
+
+  <section class="card">
+    <div class="ch"><span class="n">02</span><h2>自动编写出的服务器代码</h2><span class="tag" id="codeTag" style="color:var(--mut);border-color:var(--line)">等待中</span></div>
+    <p class="hint" style="margin-top:0">引擎按上面这台手机的参数，现场生成了一整套可运行的服务器源码。换一台手机，生成的内容就不一样。</p>
+    <div class="files" id="files"><div class="f"><span class="k">…</span><span class="fn">正在生成</span></div></div>
+    <pre class="code" id="codeBox" hidden></pre>
+    <a class="btn ghost" id="viewCode" href="javascript:;" hidden>查看自动生成的 server.py →</a>
+  </section>
+
+  <section class="card">
+    <div class="ch"><span class="n">03</span><h2>容器里发生了什么</h2></div>
+    <ul class="steps">
+      <li><b>自动检测</b>：读取机型、架构、系统版本、内存、网络、区域。</li>
+      <li><b>自动编写代码</b>：按检测结果决定并发数、缓存上限、模块裁剪、镜像源，写出 <code>server.py</code>、<code>config.json</code> 等。</li>
+      <li><b>自动部署</b>：代码放进独立实例目录，在常驻容器里启动，自动健康检查。</li>
+      <li><b>自动保活</b>：掉线自动拉起；下次再进来同一台手机直接复用，不用重建。</li>
+      <li><b>自动更新</b>：引擎升级后，已部署的服务器会自己重新生成适配代码并重启，设备编号与访问地址不变，刷新即最新。</li>
+    </ul>
+    <p class="hint" id="containerTx">容器状态检查中…</p>
+  </section>
+
+  <section class="card">
+    <div class="ch"><span class="n">!</span><h2>你完全不用管的事</h2></div>
+    <div class="warn">不用<b>下载任何安装包</b>、不用装 Termux、不用输命令、不用找回车键、不用配置环境。<br>
+      服务器跑在已经准备好的容器里，你手机上打开这个页面就已经在自动建了。</div>
+  </section>
+
+  <footer>芝麻锤 · 手机自适应自动建站引擎 v1.0<br>自动检测 → 自动写代码 → 自动部署 · <span id="ft">2026-11-07</span></footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var SC='', BASE='/auto';
+  try{ SC=new URLSearchParams(location.search).get('sharecode')||''; }catch(e){}
+  if(!SC && location.hash){ var m=location.hash.match(/sharecode=([^&]+)/); if(m) SC=decodeURIComponent(m[1]); }
+  if(!SC){ try{ SC=sessionStorage.getItem('zhima_sharecode')||''; }catch(e){} }
+  if(!SC) SC='HH4O5D5TPU';
+  function u(p){ return /[?&]sharecode=/.test(p)?p:p+(p.indexOf('?')>=0?'&':'?')+'sharecode='+encodeURIComponent(SC); }
+  var $=function(i){return document.getElementById(i);};
+  $('backBtn').href=u('/portal.html');
+
+  function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(window.__t);window.__t=setTimeout(function(){t.classList.remove('on');},2400);}
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+
+  // ---------- 自动采集这台手机的指纹（全部只读，不需要授权、不需要点击） ----------
+  function fingerprint(){
+    var fp={ua:navigator.userAgent||'',lang:navigator.language||'',tz:'',
+      dpr:window.devicePixelRatio||1,screenW:screen.width,screenH:screen.height,
+      hardwareConcurrency:navigator.hardwareConcurrency||4,deviceMemory:navigator.deviceMemory||4,
+      net:(navigator.connection&&(navigator.connection.effectiveType||navigator.connection.type))||'4g',
+      arch:'',model:'',platformVersion:''};
+    try{ fp.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){}
+    try{
+      var ud=navigator.userAgentData;
+      if(ud){ fp.arch=(ud.architecture||'')+' '+(ud.bitness||'');
+              fp.model=ud.model||''; fp.platformVersion=ud.platformVersion||''; }
+    }catch(e){}
+    try{
+      var c=document.createElement('canvas'), gl=c.getContext('webgl')||c.getContext('experimental-webgl');
+      if(gl){ var dbg=gl.getExtension('WEBGL_debug_renderer_info');
+              fp.gpu=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):''; }
+    }catch(e){}
+    if(!fp.arch && fp.gpu){ fp.arch=/Adreno|Mali|PowerVR|ARM/i.test(fp.gpu)?'arm64':'x86_64'; }
+    return fp;
+  }
+
+  function showProfile(p){
+    if(!p) return;
+    $('dModel').textContent=p.model||'安卓手机';
+    $('dArch').textContent=p.arch;
+    $('dAnd').textContent='Android '+p.android;
+    $('dMem').textContent=p.cores+' 核 / '+p.mem_gb+' GB ('+p.mem_tier+')';
+    $('dNet').textContent=p.net;
+    $('dScr').textContent=p.screen.w+'×'+p.screen.h+' @'+p.screen.dpr+'x';
+    $('dTz').textContent=(p.domestic?'国内':'海外')+' · '+p.lang;
+    $('dWk').textContent=p.workers+' worker / '+p.cache_mb+' MB';
+    $('detectTag').textContent='已识别'; $('detectTag').style.color='var(--ok)'; $('detectTag').style.borderColor='rgba(74,222,155,.3)';
+  }
+
+  function showFiles(g,iid){
+    if(!g) return;
+    var names=g.files||[], bytes=g.bytes||{}, h='';
+    for(var i=0;i<names.length;i++){
+      h+='<div class="f"><span class="k">'+(names[i].indexOf('.py')>0?'PY':'CFG')+'</span>'+
+         '<span class="fn">'+esc(names[i])+'</span><span class="sz">'+((bytes[names[i]]||0)/1024).toFixed(1)+' KB</span></div>';
+    }
+    h+='<div class="f"><span class="k">SHA</span><span class="fn" style="color:var(--mut);font-size:10px">'+esc((g.server_sha256||'').slice(0,32))+'…</span></div>';
+    $('files').innerHTML=h;
+    $('codeTag').textContent=names.length+' 个文件'; $('codeTag').style.color='var(--ok)'; $('codeTag').style.borderColor='rgba(74,222,155,.3)';
+    $('viewCode').hidden=false; $('dlBtn').hidden=false;
+    $('dlBtn').href=u(BASE+'/api/download?iid='+encodeURIComponent(iid));
+    $('viewCode').onclick=function(){
+      var box=$('codeBox');
+      if(!box.hidden){ box.hidden=true; $('viewCode').textContent='查看自动生成的 server.py →'; return; }
+      fetch(u(BASE+'/api/code?iid='+encodeURIComponent(iid)),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+        if(!d.ok) return;
+        var s=(d.files&&d.files['server.py'])||'';
+        box.innerHTML=esc(s).replace(/^(#.*)$/gm,'<span class="c">$1</span>');
+        box.hidden=false; $('viewCode').textContent='收起代码 ↑';
+      }).catch(function(){});
+    };
+  }
+
+  function paint(d){
+    var pct=d.pct||0;
+    $('bar').style.width=pct+'%';
+    $('now').innerHTML='<span class="dot"></span><span>'+esc(d.text||'')+'</span>';
+    var lg=d.log||[], h='';
+    for(var i=0;i<lg.length;i++){
+      var e=lg[i];
+      h+='<div><span>'+String(e.pct).padStart(3,' ')+'%</span><span>'+esc(e.text)+'</span></div>';
+    }
+    $('log').innerHTML=h; $('log').scrollTop=$('log').scrollHeight;
+    if(d.profile) showProfile(d.profile);
+    if(d.generated) showFiles(d.generated,d.iid);
+    if(d.state==='done'){
+      if(window.__retry){ clearTimeout(window.__retry); window.__retry=null; }
+      $('stateTag').textContent='已完成'; $('stateTag').style.color='var(--ok)';
+      $('pillTx').textContent='服务器已自动部署完成';
+      $('now').innerHTML='<span class="dot" style="background:var(--ok)"></span><span><b>完成</b> — 服务器已在容器里跑起来</span>';
+      if(d.url){ $('openBtn').hidden=false; $('openBtn').href=u(d.url); }
+      $('containerTx').innerHTML='容器 <code>'+esc(d.container||'zhima-auto')+'</code> · 专属端口 <code>'+d.port+'</code> · 状态 <b style="color:var(--ok)">运行中</b>';
+    }else if(d.state==='error'){
+      $('stateTag').textContent='自动重试'; $('stateTag').style.color='var(--warn,#ffc857)';
+      $('pillTx').textContent='正在自动重试，你什么都不用做';
+      $('containerTx').textContent='本次未成功，正在自动重建并重新部署（无需刷新）';
+      if(!window.__retry){
+        window.__retry=setTimeout(function(){ window.__retry=null; start(); }, 3500);
+      }
+    }
+  }
+
+  function poll(jid,n){
+    n=n||0;
+    fetch(u(BASE+'/api/status?job='+encodeURIComponent(jid)),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+      if(!d.ok){ throw new Error('任务丢失'); }
+      paint(d);
+      if(d.state==='done'||d.state==='error'||n>120) return;
+      setTimeout(function(){poll(jid,n+1);},700);
+    }).catch(function(e){
+      if(n>8){ $('now').innerHTML='<span class="dot"></span><span>连接中断，正在自动重试…</span>'; }
+      setTimeout(function(){poll(jid,n+1);},1600);
+    });
+  }
+
+  function start(){
+    var fp=fingerprint();
+    showProfile({model:fp.model||'识别中…',arch:fp.arch||'…',android:fp.platformVersion||'…',
+      cores:fp.hardwareConcurrency,mem_gb:fp.deviceMemory,mem_tier:'…',net:fp.net,
+      screen:{w:fp.screenW,h:fp.screenH,dpr:fp.dpr},domestic:true,lang:fp.lang,workers:'…',cache_mb:'…'});
+    $('now').innerHTML='<span class="dot"></span><span>正在自动检测这台手机…</span>';
+    fetch(u(BASE+'/api/enter'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fp)})
+      .then(function(r){return r.json();})
+      .then(function(d){ if(d.ok) poll(d.job); else throw new Error(d.msg||'启动失败'); })
+      .catch(function(e){ $('now').innerHTML='<span class="dot"></span><span>连接中，正在自动重试…</span>';
+                          setTimeout(start,2000); });
+  }
+
+  // 容器状态
+  fetch(u(BASE+'/api/health'),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+    if(d.ok&&$('containerTx').textContent.indexOf('检查中')>=0){
+      $('containerTx').textContent='常驻容器 '+d.container+' · '+(d.container_alive?'已就绪':'准备中');
+    }
+  }).catch(function(){});
+
+  // 进去就自动开始，无需任何点击
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){setTimeout(start,300);});
+  else setTimeout(start,300);
+})();
+</script>
+</body>
+</html>

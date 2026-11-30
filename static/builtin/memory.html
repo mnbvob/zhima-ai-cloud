@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>记忆翻牌 · 芝麻锤</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px;gap:12px}
+  h1{font-size:26px;margin:6px 0}
+  .bar{display:flex;gap:10px}.score{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px}.score b{color:#ffb15c}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(92vw,360px)}
+  .card{aspect-ratio:1;background:#161a22;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:34px;cursor:pointer;position:relative;transform-style:preserve-3d;transition:transform .3s;user-select:none}
+  .card.flip,.card.done{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:12px;backface-visibility:hidden}
+  .front{background:#161a22;color:#9aa0ab;font-size:22px}
+  .back{background:#ff5a3c;transform:rotateY(180deg)}
+  .done .back{background:#27c08a}
+  button{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}
+  .hint{color:#9aa0ab;font-size:13px;text-align:center;line-height:1.6}
+  .msg{font-size:18px;font-weight:700;min-height:22px}
+</style>
+<body>
+<h1>🃏 记忆翻牌</h1>
+<div class="bar"><div class="score">步数 <b id="m">0</b></div><div class="score">配对 <b id="p">0</b>/8</div></div>
+<div class="msg" id="msg">翻开两张相同的牌即可配对</div>
+<div class="grid" id="grid"></div>
+<button onclick="init()">重新开始</button>
+<div class="hint">点开卡片记住位置，找出两两相同的图案。</div>
+<script>
+const EMO=['🍎','🍌','🍇','🍉','🍓','🍒','🥝','🍑'],grid=document.getElementById('grid');
+let deck=[],first=null,lock=false,pairs=0,moves=0;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function init(){deck=shuffle([...EMO,...EMO]);grid.innerHTML='';first=null;lock=false;pairs=0;moves=0;document.getElementById('m').textContent=0;document.getElementById('p').textContent=0;document.getElementById('msg').textContent='翻开两张相同的牌即可配对';
+  deck.forEach((e,i)=>{const c=document.createElement('div');c.className='card';c.dataset.i=i;c.dataset.v=e;c.innerHTML=`<div class="face front">?</div><div class="face back">${e}</div>`;c.onclick=()=>flip(c);grid.appendChild(c);});}
+function flip(c){if(lock||c.classList.contains('flip')||c.classList.contains('done'))return;c.classList.add('flip');
+  if(!first){first=c;return;}
+  moves++;document.getElementById('m').textContent=moves;lock=true;
+  if(first.dataset.v===c.dataset.v){first.classList.add('done');c.classList.add('done');first=null;lock=false;pairs++;document.getElementById('p').textContent=pairs;
+    if(pairs===8)document.getElementById('msg').textContent='🎉 全部配对完成！';}
+  else{document.getElementById('msg').textContent='不一样，再试试';setTimeout(()=>{first.classList.remove('flip');c.classList.remove('flip');first=null;lock=false;document.getElementById('msg').textContent='继续翻牌';},700);}}
+init();
+</script>
+
+
+<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->
+<style>
+#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;
+  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);
+  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,"PingFang SC",sans-serif;
+  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);
+  -webkit-tap-highlight-color:transparent}
+#zmGameBack.show{display:inline-flex}
+#zmGameBack:active{transform:scale(.95)}
+</style>
+<a id="zmGameBack" href="/portal.html" title="返回芝麻锤">‹ 返回</a>
+<script>
+(function(){
+  try{
+    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）
+    var b=document.getElementById('zmGameBack'); if(!b) return;
+    var sc=new URLSearchParams(location.search).get('sharecode');
+    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);
+    b.classList.add('show');
+    b.addEventListener('click',function(e){
+      // 有历史记录则优先回退，避免又开一个新页
+      if(history.length>1){ e.preventDefault(); history.back(); }
+    });
+  }catch(_){}
+})();
+</script>
+
+<script src="/gameai.js"></script>

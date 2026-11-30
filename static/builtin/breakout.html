@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none';">
+<title>弹球打砖块 · 芝麻锤</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;
+  display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px;gap:10px;touch-action:none}
+h1{font-size:20px;margin:2px}
+.bar{display:flex;gap:10px}
+.sc{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700}
+.sc b{color:#ffb15c}
+#cv{background:#0a0f1a;border-radius:14px;width:min(92vw,340px);height:min(120vw,460px);touch-action:none}
+button{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 22px;font-size:15px;font-weight:700;cursor:pointer}
+.hint{color:#9aa0ab;font-size:13px;text-align:center;max-width:340px}
+</style>
+</head>
+<body>
+<h1>🧱 弹球打砖块</h1>
+<div class="bar"><div class="sc">得分 <b id="s">0</b></div><div class="sc">生命 <b id="life">3</b></div></div>
+<canvas id="cv"></canvas>
+<button id="btn">开始</button>
+<div class="hint">键盘 ← → / A D 或手指左右拖动挡板，弹球打掉全部砖块即获胜！</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),B=document.getElementById('btn');
+let W=320,H=440,paddle,ball,bricks=[],score=0,life=3,run=false,raf=null,last=0;
+const COLS=6,ROWS=4;
+function fit(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;
+  if(paddle){paddle.y=H-30;paddle.x=Math.min(paddle.x,W-paddle.w);}}
+function buildBricks(){bricks=[];const bw=(W-16)/COLS-6,bh=18;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)
+    bricks.push({x:8+c*((W-16)/COLS),y:40+r*(bh+6),w:bw,h:bh,alive:true,
+      color:['#ff5a3c','#ffb15c','#ffd166','#4dd2ff'][r]});}
+function resetBall(){ball={x:W/2,y:H-50,vx:120*(Math.random()<.5?-1:1),vy:-160,r:7};}
+function reset(){paddle={x:W/2-40,y:H-30,w:80,h:12};score=0;life=3;buildBricks();resetBall();
+  document.getElementById('s').textContent=0;document.getElementById('life').textContent=3;}
+function draw(){ctx.clearRect(0,0,W,H);
+  for(const b of bricks)if(b.alive){ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h);}
+  ctx.fillStyle='#4dd2ff';ctx.fillRect(paddle.x,paddle.y,paddle.w,paddle.h);
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fill();}
+function endGame(win){run=false;cancelAnimationFrame(raf);B.textContent='再来一局';B.onclick=start;draw();
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,H/2-32,W,64);
+  ctx.fillStyle='#fff';ctx.font='700 20px system-ui';ctx.textAlign='center';
+  ctx.fillText(win?'🎉 通关！得分 '+score:'游戏结束 · 得分 '+score,W/2,H/2+6);}
+function loop(t){if(!run)return;const dt=Math.min((t-last)/1000,0.04);last=t;
+  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+  if(ball.x<ball.r){ball.x=ball.r;ball.vx=-ball.vx;}
+  if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx=-ball.vx;}
+  if(ball.y<ball.r){ball.y=ball.r;ball.vy=-ball.vy;}
+  // 挡板
+  if(ball.vy>0&&ball.y+ball.r>paddle.y&&ball.y<ball.y+paddle.h&&
+     ball.x>paddle.x&&ball.x<paddle.x+paddle.w){
+    ball.y=paddle.y-ball.r;
+    const hit=(ball.x-(paddle.x+paddle.w/2))/(paddle.w/2);
+    const sp=Math.hypot(ball.vx,ball.vy)*1.02;
+    ball.vx=sp*hit*0.8;ball.vy=-Math.abs(sp*Math.sqrt(1-Math.min(hit*hit*0.64,0.9)));
+  }
+  // 砖块碰撞
+  for(const b of bricks)if(b.alive&&ball.x>b.x&&ball.x<b.x+b.w&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+b.h){
+    b.alive=false;ball.vy=-ball.vy;score+=10;document.getElementById('s').textContent=score;break;}
+  if(bricks.every(b=>!b.alive)){endGame(true);return;}
+  // 掉落
+  if(ball.y>H+ball.r){life--;document.getElementById('life').textContent=life;
+    if(life<=0){endGame(false);return;}resetBall();}
+  draw();raf=requestAnimationFrame(loop);}
+function start(){reset();run=true;B.textContent='结束';B.onclick=stop;last=performance.now();raf=requestAnimationFrame(loop);}
+function stop(){run=false;cancelAnimationFrame(raf);B.textContent='再来一局';B.onclick=start;
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,H/2-28,W,56);ctx.fillStyle='#fff';
+  ctx.font='700 19px system-ui';ctx.textAlign='center';ctx.fillText('已暂停',W/2,H/2+6);}
+function move(cx){if(!run)return;const r=cv.getBoundingClientRect();paddle.x=Math.max(0,Math.min(W-paddle.w,cx-r.left-paddle.w/2));}
+cv.addEventListener('mousemove',e=>move(e.clientX));
+cv.addEventListener('touchmove',e=>{e.preventDefault();move(e.touches[0].clientX);},{passive:false});
+cv.addEventListener('touchstart',e=>{move(e.touches[0].clientX);},{passive:true});
+const keys={};window.addEventListener('keydown',e=>{keys[e.key]=true;});
+window.addEventListener('keyup',e=>{keys[e.key]=false;});
+setInterval(()=>{if(!run)return;if(keys['ArrowLeft']||keys['a']||keys['A'])paddle.x=Math.max(0,paddle.x-7);
+  if(keys['ArrowRight']||keys['d']||keys['D'])paddle.x=Math.min(W-paddle.w,paddle.x+7);},16);
+B.onclick=start;window.addEventListener('resize',fit);fit();reset();draw();
+</script>
+
+<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->
+<style>
+#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;
+  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);
+  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,"PingFang SC",sans-serif;
+  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);
+  -webkit-tap-highlight-color:transparent}
+#zmGameBack.show{display:inline-flex}
+#zmGameBack:active{transform:scale(.95)}
+</style>
+<a id="zmGameBack" href="/portal.html" title="返回芝麻锤">‹ 返回</a>
+<script>
+(function(){
+  try{
+    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）
+    var b=document.getElementById('zmGameBack'); if(!b) return;
+    var sc=new URLSearchParams(location.search).get('sharecode');
+    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);
+    b.classList.add('show');
+    b.addEventListener('click',function(e){
+      // 有历史记录则优先回退，避免又开一个新页
+      if(history.length>1){ e.preventDefault(); history.back(); }
+    });
+  }catch(_){}
+})();
+</script>
+
+<script src="/gameai.js"></script>
+</body>
+</html>

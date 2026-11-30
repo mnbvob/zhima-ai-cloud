@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#e2621c" />
+<title>芝麻锤 · AI 游戏框架</title>
+<style>
+  :root{--bg:#fff8ef;--card:#fff;--ink:#241a10;--sub:#6b5b49;--line:#efe3d3;
+    --brand:#e2621c;--brand2:#ff8a3d;--ok:#1f9d55;--okbg:#eaf8ef;--soft:#fff1e3}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Huawei Sans","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    background-image:radial-gradient(900px 420px at 50% -180px,#ffe1bd 0%,rgba(255,225,189,0) 72%);
+    padding:0 0 40px}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 0}
+
+  /* 顶栏 */
+  .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .brand{font-size:19px;font-weight:800;letter-spacing:.5px;flex:1 1 auto;min-width:150px}
+  .brand small{display:block;font-size:12px;font-weight:600;color:var(--sub);letter-spacing:0;margin-top:2px}
+  .ok{display:inline-flex;align-items:center;gap:7px;background:var(--okbg);color:#146c3a;
+    border:1px solid #c9ecd6;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700}
+  .ok .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);
+    box-shadow:0 0 0 4px rgba(31,157,85,.16);animation:bp 2.2s infinite}
+  @keyframes bp{0%,100%{opacity:1}50%{opacity:.45}}
+  .install{border:1px solid var(--line);background:#fff;color:var(--brand);font-size:13px;font-weight:700;
+    padding:8px 14px;border-radius:999px;cursor:pointer}
+
+  /* 椭圆胶囊导航 */
+  .nav{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none;margin-bottom:6px}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{flex:0 0 auto;height:40px;padding:0 18px;border:1px solid var(--line);background:#fff;
+    color:var(--sub);font-size:15px;font-weight:700;border-radius:999px;cursor:pointer;white-space:nowrap}
+  .nav button.on{background:linear-gradient(160deg,var(--brand2),var(--brand));color:#fff;border-color:transparent;
+    box-shadow:0 6px 16px rgba(226,98,28,.25)}
+
+  .view{display:none}
+  .view.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin:0 0 14px}
+  h2{font-size:20px;margin:2px 0 10px;font-weight:800}
+  h3{font-size:16px;margin:0 0 8px;font-weight:800}
+  p.desc{font-size:14px;line-height:1.8;color:var(--sub);margin:0 0 12px}
+  .hint{font-size:13px;color:var(--sub);line-height:1.8}
+
+  /* 原版游戏画面 */
+  .hostbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .pill{display:inline-flex;align-items:center;background:var(--soft);border:1px solid var(--line);
+    color:var(--ink);font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px}
+  .pill b{color:var(--brand)}
+  #hostFrame{width:100%;height:42vh;min-height:250px;border:1px solid var(--line);
+    border-radius:16px;background:#10131a;display:block}
+
+  /* AI 指挥条（压进首屏，打开就能说话） */
+  .aibar{margin-top:10px;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:10px}
+  .reply{min-height:30px;font-size:15px;font-weight:700;color:var(--ink);line-height:1.6;margin-bottom:8px;
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 12px;word-break:break-word}
+  .row{display:flex;gap:8px}
+  input,textarea{font-family:inherit;font-size:16px;color:var(--ink);background:#fff;
+    border:1px solid var(--line);border-radius:999px;padding:0 14px;height:46px;flex:1 1 auto;min-width:0;outline:none}
+  textarea{border-radius:16px;height:120px;padding:12px;line-height:1.6;resize:vertical}
+  input:focus,textarea:focus{border-color:var(--brand2)}
+  .send{flex:0 0 auto;height:46px;padding:0 20px;border:0;border-radius:999px;
+    background:linear-gradient(160deg,var(--brand2),var(--brand));color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+  .send:active,.gbtn:active,.gcard:active,.install:active{transform:scale(.97)}
+  .quick{display:flex;gap:7px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none}
+  .quick::-webkit-scrollbar{display:none}
+  .quick button{flex:0 0 auto;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);
+    background:#fff;color:var(--sub);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .cloud{margin-top:8px;font-size:13px;color:var(--brand);font-weight:700;background:none;border:0;cursor:pointer;padding:0}
+
+  /* 状态 / 对象浏览器 */
+  .statebox{background:#1d1712;color:#ffe9d2;border-radius:14px;padding:12px;font-size:13px;line-height:1.9;
+    white-space:pre-wrap;word-break:break-all;max-height:190px;overflow:auto}
+  .obj{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;margin:6px 0;
+    background:var(--soft);border:1px solid var(--line);border-radius:12px;font-size:13px;cursor:pointer}
+  .obj b{color:var(--brand);font-weight:700}
+  .obj span{color:var(--sub);font-size:12px}
+
+  /* 模组 */
+  .mod{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px;margin:0 0 10px}
+  .mod .h{display:flex;align-items:center;gap:9px}
+  .mod .ico{font-size:22px;flex:0 0 auto}
+  .mod .nm{flex:1 1 auto;font-size:16px;font-weight:800}
+  .sw{flex:0 0 auto;width:54px;height:30px;border-radius:999px;border:1px solid var(--line);
+    background:#e8ded1;position:relative;cursor:pointer;transition:.2s}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);transition:.2s}
+  .sw.on{background:var(--ok)}
+  .sw.on::after{left:26px}
+  .mod .ds{font-size:13px;color:var(--sub);line-height:1.75;margin:8px 0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chips span{background:var(--soft);border:1px solid var(--line);border-radius:999px;
+    padding:5px 11px;font-size:12px;font-weight:600;color:var(--ink)}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;
+    background:var(--okbg);color:#146c3a;margin-left:6px}
+  .tag.gray{background:#f1ece5;color:#8a7a68}
+  .gbtn{display:block;width:100%;min-height:50px;border:0;border-radius:999px;
+    background:linear-gradient(160deg,var(--brand2),var(--brand));color:#fff;font-size:16px;font-weight:800;
+    cursor:pointer;margin-top:10px}
+
+  /* 装载游戏 */
+  .gcard{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;
+    border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 8px;cursor:pointer}
+  .gcard .t{flex:1 1 auto;font-size:15px;font-weight:800}
+  .gcard .t small{display:block;font-size:12px;font-weight:600;color:var(--sub);margin-top:3px}
+  .gcard .a{color:var(--brand);font-size:18px;font-weight:800}
+  .foot{text-align:center;font-size:12px;color:#a89a89;margin-top:22px;line-height:1.9}
+  a.back{display:block;text-align:center;color:var(--brand);font-size:14px;font-weight:700;text-decoration:none;margin-top:14px}
+
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#171310;--card:#211b16;--ink:#f6ece0;--sub:#b8a794;--line:#39302a;--okbg:#16281d;--soft:#2a211a}
+    body{background-image:radial-gradient(900px 420px at 50% -180px,#4a2c14 0%,rgba(74,44,20,0) 72%)}
+    .nav button,.install,.gcard,.quick button,input,textarea,.reply{background:#211b16}
+    .sw{background:#4a3f35}.tag.gray{background:#332a23;color:#b8a794}
+  }
+  @media (max-width:360px){.brand{font-size:17px}.nav button{padding:0 14px;font-size:14px}}
+</style>
+<script>/* 内嵌原版游戏（离线可用） */
+window.GAME_PACK={"builtin/worldbox.html": "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no\">\n<meta name=\"theme-color\" content=\"#fff8ef\">\n<title>芝麻世界 · AI 可指挥的世界</title>\n<style>\n  :root{--bg:#fff8ef;--card:#fff;--ink:#241a10;--sub:#6b5b49;--line:#efe3d3;\n    --brand:#e2621c;--brand2:#ff8a3d;--ok:#1f9d55;--okbg:#eaf8ef}\n  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n  html,body{margin:0;padding:0;height:100%;overflow:hidden}\n  body{background:var(--bg);color:var(--ink);\n    font-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"Huawei Sans\",\"Noto Sans CJK SC\",\"Microsoft YaHei\",sans-serif}\n  #app{position:fixed;inset:0;display:flex;flex-direction:column;\n    padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom))}\n  header{flex:none}\n  .brand{font-size:19px;font-weight:900;letter-spacing:.5px;line-height:1.2}\n  .brand small{font-size:12px;font-weight:700;color:#fff;background:linear-gradient(160deg,var(--brand2),var(--brand));\n    padding:3px 9px;border-radius:999px;margin-left:7px;vertical-align:2px}\n  .sub{font-size:12px;color:var(--sub);margin:3px 0 7px;line-height:1.4}\n  .stats{display:flex;gap:6px;flex-wrap:wrap}\n  .stats span{font-size:11px;font-weight:700;background:var(--card);border:1px solid var(--line);\n    color:var(--sub);padding:4px 10px;border-radius:999px;white-space:nowrap}\n  .stats b{color:var(--brand)}\n  .stage{position:relative;flex:1 1 auto;min-height:150px;margin:8px 0;border-radius:18px;overflow:hidden;\n    background:#0e1a12;border:1px solid #d8c8b2;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}\n  canvas{display:block;width:100%;height:100%;touch-action:none}\n  .bubble{position:absolute;left:10px;right:10px;top:10px;z-index:5;pointer-events:none;\n    background:rgba(22,19,16,.92);color:#ffe9cf;border:1px solid rgba(255,177,92,.45);\n    border-radius:16px;padding:10px 14px;font-size:13px;font-weight:700;line-height:1.55;\n    box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;transform:translateY(-8px);transition:.28s}\n  .bubble.on{opacity:1;transform:none}\n  .bubble i{color:#ffb15c;font-style:normal}\n  .brushhint{position:absolute;right:9px;bottom:8px;z-index:4;pointer-events:none;\n    background:rgba(22,19,16,.72);color:#ffe1bb;font-size:11px;font-weight:700;\n    padding:4px 10px;border-radius:999px}\n  .row{display:flex;gap:7px;overflow-x:auto;flex:none;padding:1px 0 2px;scrollbar-width:none}\n  .row::-webkit-scrollbar{display:none}\n  .pill{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);\n    height:36px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:800;\n    font-family:inherit;white-space:nowrap;cursor:pointer}\n  .pill:active{transform:scale(.95);background:#fff1e3}\n  .pill.on{background:linear-gradient(160deg,var(--brand2),var(--brand));color:#fff;border-color:transparent}\n  .ai{display:flex;gap:7px;flex:none;margin-top:7px}\n  .ai input{flex:1 1 auto;min-width:0;height:46px;border:1px solid var(--line);border-radius:999px;\n    background:var(--card);color:var(--ink);font-size:15px;font-family:inherit;padding:0 16px;outline:none}\n  .ai input:focus{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(255,138,61,.15)}\n  .ai button{flex:none;height:46px;padding:0 20px;border:0;border-radius:999px;color:#fff;font-size:15px;\n    font-weight:900;font-family:inherit;background:linear-gradient(160deg,var(--brand2),var(--brand));\n    box-shadow:0 6px 16px rgba(226,98,28,.3)}\n  .ai button:active{transform:scale(.96)}\n  .foot{flex:none;text-align:center;font-size:11px;color:#a89a89;margin-top:6px}\n  @media (prefers-color-scheme:dark){\n    :root{--bg:#171310;--card:#211b16;--ink:#f6ece0;--sub:#b8a794;--line:#39302a;--okbg:#16281d}\n    .stage{border-color:#39302a}\n  }\n  @media (max-height:620px){.sub{display:none}.foot{display:none}.brand{font-size:17px}}\n  /* 被主站播放器嵌套时，外层已有中文指挥条 + 快捷指令，\n     收起游戏自带的重复输入行，把屏幕还给世界画面。独立打开时全部保留。 */\n  body.in-frame .ai,body.in-frame #quick,body.in-frame .foot{display:none}\n  body.in-frame #brushes{margin-top:0}\n</style>\n</head>\n<body>\n<div id=\"app\">\n  <header>\n    <div class=\"brand\">🌍 芝麻世界 <small>AI 住在这里</small></div>\n    <div class=\"sub\">不用学操作，用中文说一句，世界就照着变。</div>\n    <div class=\"stats\" id=\"stats\"></div>\n  </header>\n\n  <div class=\"stage\" id=\"stage\">\n    <canvas id=\"cv\"></canvas>\n    <div class=\"bubble\" id=\"bubble\"></div>\n    <div class=\"brushhint\" id=\"brushHint\">画笔：村民 · 点画面放置</div>\n  </div>\n\n  <div class=\"row\" id=\"quick\"></div>\n  <div class=\"row\" id=\"brushes\"></div>\n\n  <form class=\"ai\" id=\"aiForm\" autocomplete=\"off\">\n    <input id=\"aiInput\" placeholder=\"跟 AI 说：下一场雨、放一群羊…\" aria-label=\"中文指令\">\n    <button type=\"submit\">指挥</button>\n  </form>\n  <div class=\"foot\">全中文 · 不用登录 · 不用懂英文 · 断网也能玩</div>\n</div>\n\n<script>\n(function(){\n'use strict';\n/* ============================================================\n   芝麻世界 · 一个能被中文 AI 指挥的沙盒世界\n   - 世界：高程生成地形 / 部落 / 村民 / 动物 / 天气 / 火灾 / 灾害\n   - AI：中文指令 → 动作（本地规则，零依赖）+ 云端大模型兜底理解\n   - 桥：postMessage 让外层主站也能指挥；window.ZM 供自检\n   ============================================================ */\n\nvar W=72,H=46;\nvar DEEP=0,WATER=1,SAND=2,GRASS=3,FOREST=4,HILL=5,SNOW=6,ASH=7,LAVA=8;\nvar COLORS=['#123a5e','#2b78a8','#e0c684','#79b04a','#2f7738','#8a8578','#eef3f4','#4a3d33','#e2661c'];\nvar TRIBES=[\n  {n:'青龙',c:'#3aa0ff'},{n:'赤焰',c:'#ff6a48'},\n  {n:'金穗',c:'#ffc94a'},{n:'玄水',c:'#a97bff'}\n];\n\nvar cv=document.getElementById('cv'),ctx=cv.getContext('2d');\nvar stage=document.getElementById('stage');\nvar off=document.createElement('canvas'),octx=null,img=null;\nvar terrain=null,height=null;\n/* 网格按屏幕方向自适应：竖屏用竖长世界，横屏用横宽世界，\n   让世界几乎铺满画布，不会在手机竖屏里被压成中间一条横带。 */\nfunction setupGrid(){\n  var r=stage.getBoundingClientRect();\n  if(r.height>r.width*1.15){W=46;H=72;}else{W=72;H=46;}\n  off.width=W;off.height=H;\n  octx=off.getContext('2d');img=octx.createImageData(W,H);\n  terrain=new Uint8Array(W*H);height=new Float32Array(W*H);\n}\nvar units=[],houses=[],fires=[],parts=[];\nvar weather='sun',weatherLeft=0,war=false,paused=false,speed=1,tick=0;\nvar brush='villager',terrainDirty=true,dpr=1,cell=6,ox=0,oy=0;\nvar lastAct='刚生成世界';\n\n/* ---------- 工具 ---------- */\nfunction rnd(a,b){return a+Math.random()*(b-a);}\nfunction ri(a,b){return Math.floor(rnd(a,b+1));}\nfunction clamp(v,a,b){return v<a?a:(v>b?b:v);}\nfunction idx(x,y){return y*W+x;}\nfunction inside(x,y){return x>=0&&y>=0&&x<W&&y<H;}\nfunction passable(t){return t!==DEEP&&t!==WATER&&t!==HILL&&t!==LAVA;}\nfunction hex2rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}\n\n/* ---------- 世界生成（两层平滑噪声 → 大陆/湖泊/林带/山脉） ---------- */\nfunction noiseLayer(gw,gh){\n  var g=new Float32Array((gw+1)*(gh+1));\n  for(var i=0;i<g.length;i++)g[i]=Math.random();\n  var out=new Float32Array(W*H);\n  for(var y=0;y<H;y++)for(var x=0;x<W;x++){\n    var fx=x/W*gw,fy=y/H*gh,gx=Math.floor(fx),gy=Math.floor(fy);\n    var tx=fx-gx,ty=fy-gy;\n    tx=tx*tx*(3-2*tx);ty=ty*ty*(3-2*ty);\n    var a=g[gy*(gw+1)+gx],b=g[gy*(gw+1)+gx+1],\n        c=g[(gy+1)*(gw+1)+gx],d=g[(gy+1)*(gw+1)+gx+1];\n    out[idx(x,y)]=(a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty;\n  }\n  return out;\n}\nfunction genWorld(){\n  var n1=noiseLayer(6,4),n2=noiseLayer(13,9),n3=noiseLayer(26,17);\n  for(var y=0;y<H;y++)for(var x=0;x<W;x++){\n    var i=idx(x,y);\n    var e=n1[i]*.62+n2[i]*.28+n3[i]*.10;\n    // 边缘压低，做成一块大陆\n    var ex=Math.abs(x/W-.5)*2,ey=Math.abs(y/H-.5)*2;\n    e-=Math.max(ex,ey)*.20;\n    height[i]=e;\n    var t=GRASS;\n    if(e<.30)t=DEEP; else if(e<.365)t=WATER; else if(e<.40)t=SAND;\n    else if(e<.60)t=GRASS; else if(e<.665)t=FOREST; else if(e<.755)t=HILL; else t=SNOW;\n    if(t===GRASS&&n3[i]>.68)t=FOREST;\n    terrain[i]=t;\n  }\n  // 挖几个湖\n  for(var k=0;k<3;k++){\n    var cx=ri(10,W-10),cy=ri(8,H-8),r=ri(3,6);\n    for(var yy=-r;yy<=r;yy++)for(var xx=-r;xx<=r;xx++){\n      if(xx*xx+yy*yy>r*r)continue;\n      var px=cx+xx,py=cy+yy;\n      if(inside(px,py))terrain[idx(px,py)]=xx*xx+yy*yy>r*r*.6?WATER:DEEP;\n    }\n  }\n  units=[];houses=[];fires=[];parts=[];\n  weather='sun';weatherLeft=0;war=false;paused=false;speed=1;tick=0;\n  // 四个部落各建一处聚落\n  for(var t2=0;t2<4;t2++){\n    var spot=findLand(TRIBES.length, t2);\n    if(!spot)continue;\n    houses.push({x:spot.x,y:spot.y,tribe:t2});\n    for(var u=0;u<9;u++){\n      var a=Math.random()*6.28,d=Math.random()*3;\n      var ux=clamp(Math.round(spot.x+Math.cos(a)*d),0,W-1),\n          uy=clamp(Math.round(spot.y+Math.sin(a)*d),0,H-1);\n      units.push(mk('villager',ux,uy,t2));\n    }\n  }\n  for(var s=0;s<14;s++){var p=findLand(1,0);if(p)units.push(mk('sheep',p.x,p.y,0));}\n  for(var w=0;w<4;w++){var q=findLand(1,0);if(q)units.push(mk('wolf',q.x,q.y,0));}\n  terrainDirty=true;\n  lastAct='生成了一块新大陆';\n}\nfunction findLand(tryN,seed){\n  for(var a=0;a<400;a++){\n    var x=ri(4,W-5),y=ri(4,H-5),t=terrain[idx(x,y)];\n    if(t===GRASS||t===FOREST||t===SAND)return {x:x,y:y};\n  }\n  return {x:Math.floor(W/2),y:Math.floor(H/2)};\n}\nfunction mk(type,x,y,tribe){\n  return {type:type,x:x,y:y,xf:x,yf:y,tribe:tribe,hp:type==='wolf'?14:10,\n    age:0,food:ri(2,6),cool:ri(0,8)};\n}\n\n/* ---------- 渲染 ---------- */\nfunction resize(){\n  var r=stage.getBoundingClientRect();\n  dpr=Math.min(window.devicePixelRatio||1,2);\n  cv.width=Math.max(1,Math.round(r.width*dpr));\n  cv.height=Math.max(1,Math.round(r.height*dpr));\n  cell=Math.min(cv.width/W,cv.height/H);\n  ox=(cv.width-cell*W)/2;oy=(cv.height-cell*H)/2;\n  ctx.imageSmoothingEnabled=false;\n}\nfunction paintTerrain(){\n  var d=img.data;\n  for(var i=0;i<W*H;i++){\n    var c=hex2rgb(COLORS[terrain[i]]);\n    var j=i*4;d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=255;\n  }\n  octx.putImageData(img,0,0);\n  terrainDirty=false;\n}\nfunction draw(){\n  if(terrainDirty)paintTerrain();\n  ctx.fillStyle='#0e1a12';ctx.fillRect(0,0,cv.width,cv.height);\n  ctx.imageSmoothingEnabled=false;\n  ctx.drawImage(off,ox,oy,cell*W,cell*H);\n  var s=cell;\n  // 房子\n  for(var i=0;i<houses.length;i++){\n    var h=houses[i];\n    ctx.fillStyle='#3b2a1c';ctx.fillRect(ox+h.x*s+s*.1,oy+h.y*s+s*.1,s*.8,s*.8);\n    ctx.fillStyle=TRIBES[h.tribe].c;ctx.fillRect(ox+h.x*s+s*.25,oy+h.y*s-s*.35,s*.5,s*.45);\n  }\n  // 火\n  for(var f=0;f<fires.length;f++){\n    var fr=fires[f];\n    ctx.fillStyle=Math.random()>.5?'#ffb020':'#ff5a10';\n    ctx.fillRect(ox+fr.x*s,oy+fr.y*s,s,s);\n  }\n  // 生物\n  for(var u=0;u<units.length;u++){\n    var a=units[u],px=ox+(a.xf+.5)*s,py=oy+(a.yf+.5)*s,r=s*(a.type==='villager'?.30:.34);\n    ctx.beginPath();ctx.arc(px,py,r,0,6.2832);\n    ctx.fillStyle=a.type==='villager'?TRIBES[a.tribe].c:(a.type==='sheep'?'#f6f6ef':'#4a423c');\n    ctx.fill();\n    if(a.type==='villager'&&s>4){ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();}\n  }\n  // 粒子（陨石 / 闪电 / 爆炸）\n  for(var p=0;p<parts.length;p++){\n    var q=parts[p];\n    ctx.globalAlpha=clamp(q.life/q.max,0,1);\n    ctx.fillStyle=q.c;\n    ctx.beginPath();ctx.arc(ox+q.x*s,oy+q.y*s,s*q.r,0,6.2832);ctx.fill();\n  }\n  ctx.globalAlpha=1;\n  // 天气覆盖\n  if(weather==='rain'||weather==='storm'){\n    ctx.strokeStyle='rgba(180,220,255,.28)';ctx.lineWidth=Math.max(1,dpr);\n    for(var n=0;n<70;n++){\n      var rx=Math.random()*cv.width,ry=Math.random()*cv.height;\n      ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx-4*dpr,ry+11*dpr);ctx.stroke();\n    }\n  }else if(weather==='snow'){\n    ctx.fillStyle='rgba(255,255,255,.55)';\n    for(var m=0;m<55;m++){\n      ctx.beginPath();ctx.arc(Math.random()*cv.width,Math.random()*cv.height,1.4*dpr,0,6.2832);ctx.fill();\n    }\n  }\n  if(weather==='storm'&&Math.random()<.035){\n    ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(0,0,cv.width,cv.height);\n  }\n}\nfunction burst(x,y,n,c,spread){\n  for(var i=0;i<n;i++){\n    var a=Math.random()*6.2832,v=rnd(.05,spread||.5);\n    parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.25,\n      life:ri(12,28),max:28,r:rnd(.3,1.1),c:c});\n  }\n}\nfunction stepParts(){\n  for(var i=parts.length-1;i>=0;i--){\n    var p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.012;p.life--;\n    if(p.life<=0)parts.splice(i,1);\n  }\n}\n\n/* ---------- 世界模拟 ---------- */\nfunction neighbors(x,y,cb){\n  for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){\n    if(!dx&&!dy)continue;\n    var nx=x+dx,ny=y+dy;\n    if(inside(nx,ny))cb(nx,ny,idx(nx,ny));\n  }\n}\nfunction simulate(){\n  tick++;\n  if(weatherLeft>0&&--weatherLeft===0){weather='sun';say('雨过天晴了 ☀️');}\n  var nv=[],pop=0;\n  for(var i=0;i<units.length;i++){\n    var a=units[i];\n    if(a.hp<=0){burst(a.xf,a.yf,3,'#8a6a4a',.3);continue;}\n    a.age++;\n    if(a.type==='villager')pop++;\n    if(a.age>900&&Math.random()<.02)continue;\n    if(a.cool>0)a.cool--;\n    // 移动\n    if(Math.random()<.42&&a.cool===0){\n      var nx=clamp(a.x+ri(-1,1),0,W-1),ny=clamp(a.y+ri(-1,1),0,H-1);\n      if(passable(terrain[idx(nx,ny)])){a.x=nx;a.y=ny;}\n      a.xf+=(a.x-a.xf)*.5;a.yf+=(a.y-a.yf)*.5;\n    }else{a.xf+=(a.x-a.xf)*.34;a.yf+=(a.y-a.yf)*.34;}\n    var ti=idx(a.x,a.y);\n    if(terrain[ti]===LAVA)a.hp-=4;\n    if(terrain[ti]===DEEP||terrain[ti]===WATER)a.hp-=1;\n\n    if(a.type==='villager'){\n      a.food+=terrain[ti]===FOREST?1:(terrain[ti]===GRASS?.25:0);\n      if(terrain[ti]===FOREST&&Math.random()<.02)terrain[ti]=GRASS,terrainDirty=true;\n      // 建村 / 繁衍\n      if(a.food>14&&pop+units.length<420&&Math.random()<.012){\n        var near=false;\n        for(var h=0;h<houses.length;h++)if(Math.abs(houses[h].x-a.x)<4&&Math.abs(houses[h].y-a.y)<4)near=true;\n        if(!near&&passable(terrain[ti])){houses.push({x:a.x,y:a.y,tribe:a.tribe});a.food-=10;terrainDirty=true;}\n        else if(Math.random()<.5){units.push(mk('villager',a.x,a.y,a.tribe));a.food-=8;}\n      }\n      // 战争\n      if(war){\n        for(var j=0;j<units.length;j++){\n          var b=units[j];\n          if(b.type==='villager'&&b.tribe!==a.tribe&&Math.abs(b.x-a.x)<=1&&Math.abs(b.y-a.y)<=1){\n            a.hp-=.6;b.hp-=.6;break;\n          }\n        }\n      }\n    }else if(a.type==='sheep'){\n      if(terrain[ti]===GRASS)a.food+=.5;\n      if(a.food>16&&units.length<450&&Math.random()<.02){units.push(mk('sheep',a.x,a.y,0));a.food-=9;}\n    }else{ // wolf\n      a.food-=.16;\n      var prey=null,best=99;\n      for(var k=0;k<units.length;k++){\n        var c=units[k];\n        if(c.type==='sheep'||c.type==='villager'){\n          var d=Math.abs(c.x-a.x)+Math.abs(c.y-a.y);\n          if(d<best){best=d;prey=c;}\n        }\n      }\n      if(prey&&best<9&&a.cool===0){\n        a.x+=Math.sign(prey.x-a.x);a.y+=Math.sign(prey.y-a.y);\n        a.x=clamp(a.x,0,W-1);a.y=clamp(a.y,0,H-1);\n        if(best<=1){prey.hp-=6;a.food+=7;a.cool=4;burst(prey.x,prey.y,3,'#c33',.3);}\n      }\n      if(a.food<=0)a.hp-=2;\n      if(a.food>20&&units.length<450&&Math.random()<.02){units.push(mk('wolf',a.x,a.y,0));a.food-=12;}\n    }\n    nv.push(a);\n  }\n  units=nv;\n  // 火蔓延\n  var nf=[];\n  for(var f=0;f<fires.length;f++){\n    var fr=fires[f];fr.life--;\n    var x0=Math.floor(fr.x),y0=Math.floor(fr.y);\n    if(inside(x0,y0)&&(terrain[idx(x0,y0)]===FOREST||terrain[idx(x0,y0)]===GRASS)){\n      terrain[idx(x0,y0)]=ASH;terrainDirty=true;\n    }\n    if(fr.life>0){\n      nf.push(fr);\n      if(Math.random()<(weather==='rain'?.02:.22)){\n        neighbors(x0,y0,function(nx,ny,ni){\n          if(terrain[ni]===FOREST||terrain[ni]===GRASS)\n            nf.push({x:nx,y:ny,life:ri(6,16)});\n        });\n      }\n    }\n  }\n  fires=nf.length>260?nf.slice(0,260):nf;\n  // 焦土复苏 / 森林扩张\n  if(tick%4===0){\n    for(var g=0;g<26;g++){\n      var gx=ri(0,W-1),gy=ri(0,H-1),gi=idx(gx,gy);\n      if(terrain[gi]===ASH&&Math.random()<.12){terrain[gi]=GRASS;terrainDirty=true;}\n      else if(terrain[gi]===GRASS&&Math.random()<(weather==='rain'?.16:.035)){\n        var ok=false;\n        neighbors(gx,gy,function(nx,ny,ni){if(terrain[ni]===FOREST)ok=true;});\n        if(ok){terrain[gi]=FOREST;terrainDirty=true;}\n      }\n    }\n  }\n  // 雷暴随机落雷\n  if(weather==='storm'&&Math.random()<.02){\n    var lx=ri(0,W-1),ly=ri(0,H-1);lightning(lx,ly,true);\n  }\n  stepParts();\n}\n\n/* ---------- 动作（AI 真正改变世界的地方） ---------- */\nfunction area(where){\n  var cx,cy;\n  if(where==='left'){cx=W*.22;cy=H*.5;}\n  else if(where==='right'){cx=W*.78;cy=H*.5;}\n  else if(where==='top'){cx=W*.5;cy=H*.22;}\n  else if(where==='bottom'){cx=W*.5;cy=H*.78;}\n  else if(where==='center'){cx=W*.5;cy=H*.5;}\n  else{cx=rnd(W*.2,W*.8);cy=rnd(H*.2,H*.8);}\n  return {x:clamp(Math.round(cx),0,W-1),y:clamp(Math.round(cy),0,H-1)};\n}\nfunction spawn(type,n,where){\n  var a=area(where),made=0;\n  var isUnit=(type==='villager'||type==='sheep'||type==='wolf');\n  var isHouse=(type==='house');\n  function putOne(x,y){\n    var t=terrain[idx(x,y)];\n    if(isUnit||isHouse){\n      if(!passable(t))return false;\n      if(isUnit){if(units.length>=470)return false;units.push(mk(type,x,y,ri(0,3)));}\n      else houses.push({x:x,y:y,tribe:ri(0,3)});\n      return true;\n    }\n    var tt=type==='forest'?FOREST:type==='water'?WATER:type==='sand'?SAND:\n           type==='hill'?HILL:type==='snow'?SNOW:type==='lava'?LAVA:GRASS;\n    if(terrain[idx(x,y)]===tt)return false;\n    terrain[idx(x,y)]=tt;return true;\n  }\n  // ① 先在指定方位附近撒点，保持「左边 / 中间」这类位置语义\n  for(var k=0;k<n*8&&made<n;k++){\n    var ang=Math.random()*6.2832,rad=Math.random()*Math.max(3,n*.35);\n    var x=clamp(Math.round(a.x+Math.cos(ang)*rad),0,W-1),\n        y=clamp(Math.round(a.y+Math.sin(ang)*rad),0,H-1);\n    if(putOne(x,y))made++;\n  }\n  // ② 生物/房子若落点全在水里，全图随机补齐，保证「一群」真的是一群\n  if((isUnit||isHouse)&&made<n&&where!=='center'){\n    for(var z=0;z<n*40&&made<n;z++){\n      var rx=ri(0,W-1),ry=ri(0,H-1);\n      if(putOne(rx,ry))made++;\n    }\n  }\n  if(made)terrainDirty=true;\n  return made;\n}\nfunction ignite(x,y,n){\n  for(var i=0;i<n;i++){\n    var ang=Math.random()*6.2832,r=Math.random()*3;\n    var px=clamp(Math.round(x+Math.cos(ang)*r),0,W-1),\n        py=clamp(Math.round(y+Math.sin(ang)*r),0,H-1);\n    fires.push({x:px,y:py,life:ri(8,20)});\n  }\n  burst(x,y,18,'#ff8a20',.8);\n}\nfunction meteor(x,y,R){\n  R=R||ri(4,7);\n  for(var dy=-R;dy<=R;dy++)for(var dx=-R;dx<=R;dx++){\n    if(dx*dx+dy*dy>R*R)continue;\n    var px=x+dx,py=y+dy;\n    if(!inside(px,py))continue;\n    terrain[idx(px,py)]=dx*dx+dy*dy>R*R*.35?ASH:LAVA;\n  }\n  for(var i=units.length-1;i>=0;i--){\n    var u=units[i];\n    if(Math.abs(u.x-x)<=R&&Math.abs(u.y-y)<=R)u.hp=0;\n  }\n  for(var h=houses.length-1;h>=0;h--)\n    if(Math.abs(houses[h].x-x)<=R&&Math.abs(houses[h].y-y)<=R)houses.splice(h,1);\n  ignite(x,y,14);\n  burst(x,y,46,'#ffcf6a',1.5);\n  terrainDirty=true;\n  try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}\n}\nfunction lightning(x,y,quiet){\n  parts.push({x:x,y:y,vx:0,vy:0,life:10,max:10,r:3,c:'#fff6c8'});\n  var n=0;\n  for(var i=units.length-1;i>=0;i--)\n    if(Math.abs(units[i].x-x)<=1&&Math.abs(units[i].y-y)<=1){units[i].hp=0;n++;}\n  ignite(x,y,3);\n  if(!quiet)burst(x,y,12,'#ffe97a',.9);\n  return n;\n}\nfunction tornado(x,y){\n  for(var step=0;step<W;step++){\n    var px=(x+step)%W,py=clamp(Math.round(y+Math.sin(step*.35)*3),0,H-1);\n    terrain[idx(px,py)]=ASH;\n    for(var i=units.length-1;i>=0;i--)\n      if(Math.abs(units[i].x-px)<=1&&Math.abs(units[i].y-py)<=1)units[i].hp=0;\n    burst(px,py,2,'#c9d8c0',.5);\n  }\n  terrainDirty=true;\n}\nfunction state(){\n  var pop=0,sheep=0,wolf=0,byTribe=[0,0,0,0];\n  for(var i=0;i<units.length;i++){\n    var u=units[i];\n    if(u.type==='villager'){pop++;byTribe[u.tribe]++;}\n    else if(u.type==='sheep')sheep++;else wolf++;\n  }\n  var wn={sun:'晴天',rain:'下雨',snow:'下雪',storm:'雷暴'}[weather];\n  return {pop:pop,sheep:sheep,wolf:wolf,houses:houses.length,tribes:byTribe,\n    weather:weather,weatherCn:wn,war:war,paused:paused,speed:speed,tick:tick,\n    fires:fires.length,parts:parts.length,lastAct:lastAct};\n}\n\n/* ---------- 中文理解（离线规则引擎，零依赖） ---------- */\n/* 中文数量：先去掉「一群/一片」这类模糊量词，再按「长数字优先」解析，\n   避免「二十」被读成「二」、「一群」被读成「一只」。 */\nvar CN_MULTI={'二十五':25,'三十':30,'五十':50,'二十':20,'十五':15,'十二':12,'十一':11,'十':10,'百':100};\nvar CN_ONE={'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};\nvar FUZZY=/一群|一片|一些|一点|一下|成群|好多|很多|大量|铺满|漫山|几|来点|点儿/g;\nfunction count(s,def){\n  var m=s.match(/(\\d+)\\s*(个|只|人|棵|座|片|颗|群|条|位|道)?/);\n  if(m)return clamp(parseInt(m[1],10),1,60);\n  var clean=s.replace(FUZZY,'');\n  for(var k in CN_MULTI)if(clean.indexOf(k)>=0)return clamp(CN_MULTI[k],1,60);\n  for(var k2 in CN_ONE)if(clean.indexOf(k2)>=0)return clamp(CN_ONE[k2],1,60);\n  if(/一群|好多|很多|大量|成群|铺满|漫山/.test(s))return 16;\n  if(/一片/.test(s))return 20;\n  if(/几|一些|来点|点儿/.test(s))return 5;\n  return def;\n}\nfunction where(s){\n  if(/左边|左侧|西边|左面|左/.test(s))return 'left';\n  if(/右边|右侧|东边|右面|右/.test(s))return 'right';\n  if(/上面|上方|北边|顶部|上/.test(s))return 'top';\n  if(/下面|下方|南边|底部|下/.test(s))return 'bottom';\n  if(/中间|中央|正中|中心/.test(s))return 'center';\n  return 'random';\n}\n/* 返回 [{fn,arg,label}]；label 用于中文回话 */\nfunction parse(s){\n  s=String(s||'').trim();\n  if(!s)return [];\n  var segs=s.split(/[，,。;；、]+|然后|接着|再|还有|并且|以及/).filter(Boolean);\n  var acts=[];\n  segs.forEach(function(seg){\n    var w=where(seg),n,fn=null,arg=null,label='';\n    // 系统控制\n    if(/重置|重来|新世界|重新开始|换个世界|再造/.test(seg)){fn=reset;label='换了块新大陆 🌍';}\n    else if(/暂停|停下|别动|停一停|定住/.test(seg)){fn=function(){paused=true;};label='把时间停住了 ⏸';}\n    else if(/继续|动起来|取消暂停|恢复运行|恢复时间/.test(seg)){fn=function(){paused=false;};label='世界又动起来了 ▶';}\n    else if(/加速|快进|快一点|快点|时间快|三倍|变快/.test(seg)){fn=function(){speed=3;};label='时间调到 3 倍速 ⏩';}\n    else if(/减速|慢一点|慢点|正常速度|恢复速度/.test(seg)){fn=function(){speed=1;};label='恢复正常速度';}\n    // 战争 / 和平\n    else if(/开战|战争|打仗|打起来|进攻|宣战|厮杀|打架/.test(seg)){fn=function(){war=true;};label='让四个部落开战了 ⚔️';}\n    else if(/和平|停战|别打了|和解|休战|别杀/.test(seg)){fn=function(){war=false;for(var i=0;i<units.length;i++)units[i].hp=10;};label='停战了，大家养伤 🕊️';}\n    // 天气\n    else if(/停雨|雨停|天晴|出太阳|放晴|晴天|别下了|雨停/.test(seg)){fn=setW;arg='sun';label='云散了，出太阳 ☀️';}\n    else if(/下雨|降雨|来场雨|下场雨|下一场雨|场雨|雨水|淋|下点雨|来点雨/.test(seg)){fn=setW;arg='rain';label='下起雨来了 🌧️';}\n    else if(/下雪|降雪|雪|冰天/.test(seg)){fn=setW;arg='snow';label='飘起雪了 ❄️';}\n    else if(/雷暴|暴风雨|雷雨|风暴|打雷天/.test(seg)){fn=setW;arg='storm';label='雷暴来了，小心落雷 ⛈️';}\n    // 灾害\n    else if(/陨石|流星|天降|砸下来|彗星/.test(seg)){n=count(seg,1);fn=function(){for(var i=0;i<n;i++){var a=area(w);meteor(a.x,a.y);}};label='砸下 '+n+' 颗陨石 ☄️';}\n    else if(/闪电|落雷|雷击|劈|打雷/.test(seg)){n=count(seg,3);fn=function(){for(var i=0;i<n;i++){var a=area(w);lightning(a.x,a.y);}};label='劈下 '+n+' 道闪电 ⚡';}\n    else if(/龙卷风|旋风|飓风|台风/.test(seg)){fn=function(){var a=area(w);tornado(a.x,a.y);};label='卷起一阵龙卷风 🌪️';}\n    else if(/火山|喷发|岩浆/.test(seg)){n=count(seg,1);fn=function(){for(var i=0;i<n;i++){var a=area(w);spawn('lava',ri(6,12),w);meteor(a.x,a.y,3);}};label='火山喷发了 🌋';}\n    else if(/洪水|大水|淹没|发大水|水灾/.test(seg)){fn=function(){var a=area(w);spawn('water',ri(28,50),w);};label='发了洪水，低地成河 🌊';}\n    else if(/瘟疫|疾病|病毒|传染病|生病/.test(seg)){fn=function(){for(var i=0;i<units.length;i++)if(Math.random()<.55)units[i].hp-=7;};label='瘟疫蔓延了 🦠';}\n    else if(/治愈|治疗|救命|恢复生机|复活|治好|全好/.test(seg)){fn=heal;label='治好了所有人，焦土重新长草 💚';}\n    else if(/放火|点火|烧|火灾/.test(seg)){n=count(seg,3);fn=function(){for(var i=0;i<n;i++){var a=area(w);ignite(a.x,a.y,6);}};label='点了几处火 🔥';}\n    // 放置\n    else if(/羊|绵羊|小羊/.test(seg)){n=count(seg,8);fn=function(){spawn('sheep',n,w);};label='放了一群羊（'+n+' 只）🐑';}\n    else if(/狼|野狼|猛兽/.test(seg)){n=count(seg,4);fn=function(){spawn('wolf',n,w);};label='放了 '+n+' 只狼 🐺';}\n    else if(/村民|人类|百姓|居民|增加人口|来点人|人|部落/.test(seg)){n=count(seg,10);fn=function(){spawn('villager',n,w);};label='来了 '+n+' 位新村民 👥';}\n    else if(/房子|房屋|村庄|建村|盖房|房子|聚落/.test(seg)){n=count(seg,3);fn=function(){spawn('house',n,w);};label='盖了 '+n+' 座房子 🏠';}\n    else if(/森林|种树|树林|树|造林|绿化|树木/.test(seg)){n=count(seg,20);fn=function(){spawn('forest',n,w);};label='长出一片森林（'+n+' 格）🌲';}\n    else if(/山|山脉|造山|高山|山峰/.test(seg)){n=count(seg,10);fn=function(){spawn('hill',n,w);};label='隆起一片山脉 ⛰️';}\n    else if(/雪地|冰原|积雪|铺雪/.test(seg)){n=count(seg,12);fn=function(){spawn('snow',n,w);};label='铺了一层雪 ❄️';}\n    else if(/沙漠|沙子|沙地/.test(seg)){n=count(seg,14);fn=function(){spawn('sand',n,w);};label='铺开一片沙地 🏜️';}\n    else if(/水|湖|海|河流|池塘/.test(seg)){n=count(seg,14);fn=function(){spawn('water',n,w);};label='挖出一片水面 💧';}\n    else if(/草|草原|绿地|平地/.test(seg)){n=count(seg,16);fn=function(){spawn('grass',n,w);};label='铺上青草地 🌿';}\n    // 兜底：查询与帮助放最后，避免「现在下雨」被当作查状态\n    else if(/多少|状态|怎么样|现在如何|报告|统计|看看世界|人口|情况/.test(seg)){fn=report;label='';}\n    else if(/帮助|能做什么|会什么|怎么玩|教我|说明|可以做什么/.test(seg)){fn=help;label='';}\n    if(fn)acts.push({fn:fn,arg:arg,label:label});\n  });\n  return acts;\n}\nfunction setW(v){weather=v;weatherLeft=v==='sun'?0:ri(90,180);}\nfunction heal(){\n  for(var i=0;i<units.length;i++)units[i].hp=12;\n  fires=[];\n  for(var j=0;j<W*H;j++)if(terrain[j]===ASH||terrain[j]===LAVA)terrain[j]=GRASS;\n  terrainDirty=true;\n}\nfunction reset(){genWorld();say('换了一块全新的大陆 🌍');}\nfunction report(){\n  var s=state();\n  say('现在世界有 <i>'+s.pop+'</i> 位村民、<i>'+s.sheep+'</i> 只羊、<i>'+s.wolf+'</i> 只狼、<i>'+s.houses+'</i> 座房子；天气<i>'+s.weatherCn+'</i>，'+(s.war?'四个部落正在<b>交战</b>':'目前<b>和平</b>')+'。');\n}\nfunction help(){\n  say('你可以说：<i>下一场雨</i>、<i>放一群羊</i>、<i>种一片森林</i>、<i>扔个陨石</i>、<i>让部落开战</i>、<i>发洪水</i>、<i>治愈所有人</i>、<i>换个新世界</i>……直接用中文就行。');\n}\n\n/* 口语 → 标准指令，本地秒回（免费模型约 30 秒，只在真听不懂时才问云端） */\nfunction normalize(t){\n  t=String(t||'');\n  var M=[\n    [/来点水|弄点水|加点水|整点水|放点水/,'挖一片水'],\n    [/来点树|弄点树|种点树|长点树|多长点树/,'种一片森林'],\n    [/来点羊|弄几只羊|加羊|放羊/,'放一群羊'],\n    [/来点人|加点人|多来些人|增加人口|添点人/,'来十位村民'],\n    [/来点雨|整点雨|弄场雨|要下雨/,'下一场雨'],\n    [/出太阳|太阳出来|别下了|雨停/,'天晴吧'],\n    [/砸一下|天降|掉下来|砸个/,'扔一个陨石'],\n    [/打起来|干仗|让他们打|开打/,'让部落开战'],\n    [/别打了|讲和|和好/,'让大家和平'],\n    [/治一下|救救他们|都治好/,'治愈所有人'],\n    [/重开|重来|换一个世界|重新生成|再来个世界/,'换个新世界'],\n    [/快一点|快些|快进|时间快点/,'时间加速'],\n    [/停住|先别动|等一下/,'暂停'],\n    [/看看|啥情况|报一下|现在如何|统计一下/,'现在怎么样'],\n  ];\n  for(var i=0;i<M.length;i++)if(M[i][0].test(t))return M[i][1];\n  return '';\n}\n/* ---------- 对外：执行一条中文指令 ---------- */\nvar bubble=document.getElementById('bubble'),bubbleTimer=null;\nfunction say(html){\n  bubble.innerHTML=html;\n  bubble.classList.add('on');\n  clearTimeout(bubbleTimer);\n  bubbleTimer=setTimeout(function(){bubble.classList.remove('on');},4200);\n}\nfunction cmd(text){\n  var acts=parse(text),s=String(text||'').trim();\n  if(!acts.length){cloudUnderstand(s);return {ok:false,pending:true};}\n  var labels=[];\n  acts.forEach(function(a){a.fn(a.arg);if(a.label){labels.push(a.label);lastAct=a.label;}});\n  if(labels.length){\n    var st=state();\n    say('好嘞，'+labels.join('，')+'。<br><span style=\"opacity:.75;font-weight:600\">现在 '+st.pop+' 人 · '+st.sheep+' 羊 · '+st.weatherCn+'</span>');\n  }\n  updateStats();\n  post('reply',{text:strip(labels.join('，')||'已经照做了'),ok:true});\n  return {ok:true,acts:acts.length,labels:labels};\n}\nfunction strip(h){return String(h).replace(/<[^>]+>/g,'');}\n\n/* 云端大模型兜底：本地没听懂时，请芝麻 AI 把这句话翻成一个动作词，再本地执行 */\nfunction cloudUnderstand(text){\n  /* 简云本机 / 断网时是纯静态服务器，没有 /api/chat：直接给中文提示，\n     不发请求，避免 501 与控制台报错。只有带分享码的主站才启用云端理解。 */\n  var sc=new URLSearchParams(location.search).get('sharecode');\n  if(!sc){\n    say('这句还没学会 🤔 可以点上面的按钮，或说：<i>下雨</i>、<i>放羊</i>、<i>陨石</i>、<i>开战</i>');\n    post('reply',{text:'离线模式：请用快捷指令',ok:false});\n    return;\n  }\n  // 常见口语先本地归一化，秒回；不必为「来点水」这种话等 30 秒免费模型\n  var quick=normalize(text);\n  if(quick){\n    var qa=parse(quick),ql=[];\n    qa.forEach(function(a){a.fn(a.arg);if(a.label)ql.push(a.label);});\n    if(ql.length){say('听懂了 → '+ql.join('，')+' ✨');updateStats();post('reply',{text:strip(ql.join('，')),ok:true});}\n    return;\n  }\n  say('芝麻在想…免费模型有点慢，稍等半分钟 ☕');\n  var prompt='你是一个嵌在沙盒游戏里的中文指令翻译器。把玩家的话翻译成一个最贴近的游戏指令，'+\n    '只能从这些词里选一个原样输出，不要解释、不要标点：下雨 天晴 下雪 雷暴 陨石 闪电 龙卷风 火山 洪水 瘟疫 治愈 放火 放一群羊 放几只狼 来点村民 盖房子 种一片森林 造山 挖水 开战 和平 治愈所有人 换个新世界 报告状态 帮助。\\n玩家说：'+text;\n  var done=false;\n  try{\n    var u=new URL('/api/chat',location.href);\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc)u.searchParams.set('sharecode',sc);\n    fetch(u.toString(),{method:'POST',headers:{'Content-Type':'application/json'},\n      body:JSON.stringify({message:prompt,use_skills:false}),signal:AbortSignal.timeout?AbortSignal.timeout(40000):undefined})\n      .then(function(r){return r.json();})\n      .then(function(d){\n        var rep=String(d.reply||'');\n        var acts=parse(rep);\n        if(acts.length){\n          var labels=[];acts.forEach(function(a){a.fn(a.arg);if(a.label)labels.push(a.label);});\n          say('听懂了 → '+labels.join('，')+' ✨');\n          updateStats();post('reply',{text:strip(labels.join('，')),ok:true});\n        }else{\n          say('这句话我还没学会 🤔 试试：<i>下一场雨</i> / <i>放一群羊</i> / <i>扔个陨石</i>');\n          post('reply',{text:'暂时没听懂这句话',ok:false});\n        }\n        done=true;\n      }).catch(fallback);\n  }catch(e){fallback();}\n  function fallback(){\n    if(done)return;done=true;\n    setTimeout(function(){\n      say('这句还没学会 🤔 可以直接点上面的快捷按钮，或说：<i>下雨</i>、<i>放羊</i>、<i>陨石</i>、<i>开战</i>');\n      post('reply',{text:'离线模式：请用快捷指令',ok:false});\n    },300);\n  }\n}\n\n/* ---------- postMessage 桥：外层主站也能指挥 ---------- */\nfunction post(type,data){\n  try{if(window.parent!==window.self)window.parent.postMessage({__zhima:type,data:data},'*');}catch(e){}\n}\naddEventListener('message',function(e){\n  var d=e.data;\n  if(!d||d.__zhima!=='cmd')return;\n  var text=typeof d==='object'?(d.data&&d.data.text)||d.text:'';\n  var r=cmd(String(text||''));\n  post('state',state());\n});\n\n/* ---------- 界面 ---------- */\nvar QUICK=[\n  ['🌧 下一场雨','下一场雨'],['☀️ 天晴','天晴吧'],['❄️ 下雪','下雪'],\n  ['🐑 放一群羊','放一群羊'],['🌲 种森林','种一片森林'],['👥 来点村民','来十位村民'],\n  ['☄️ 扔陨石','扔一个陨石'],['⚡ 劈闪电','劈三道闪电'],['🌋 火山','火山喷发'],\n  ['🌊 洪水','发洪水'],['⚔️ 开战','让部落开战'],['🕊 和平','让大家和平'],\n  ['💚 治愈','治愈所有人'],['⏩ 加速','时间加速'],['🌍 新世界','换个新世界'],\n  ['📊 现状','现在怎么样']\n];\nvar BRUSHES=[\n  ['村民','villager'],['羊','sheep'],['狼','wolf'],['房子','house'],\n  ['森林','forest'],['水','water'],['草','grass'],['山','hill'],\n  ['沙','sand'],['雪','snow'],['陨石','meteor'],['火','fire']\n];\nvar quickEl=document.getElementById('quick'),brushEl=document.getElementById('brushes');\nQUICK.forEach(function(q){\n  var b=document.createElement('button');b.type='button';b.className='pill';b.textContent=q[0];\n  b.onclick=function(){cmd(q[1]);};quickEl.appendChild(b);\n});\nBRUSHES.forEach(function(br,i){\n  var b=document.createElement('button');b.type='button';\n  b.className='pill'+(i===0?' on':'');b.textContent=br[0];\n  b.onclick=function(){\n    brush=br[1];\n    Array.prototype.forEach.call(brushEl.children,function(c){c.classList.remove('on');});\n    b.classList.add('on');\n    document.getElementById('brushHint').textContent='画笔：'+br[0]+' · 点画面放置';\n  };\n  brushEl.appendChild(b);\n});\ndocument.getElementById('aiForm').addEventListener('submit',function(e){\n  e.preventDefault();\n  var inp=document.getElementById('aiInput'),v=inp.value.trim();\n  if(!v)return;\n  inp.value='';cmd(v);\n  try{inp.blur();}catch(_){}\n});\nfunction updateStats(){\n  var s=state();\n  document.getElementById('stats').innerHTML=\n    '<span>👥 村民 <b>'+s.pop+'</b></span>'+\n    '<span>🐑 '+s.sheep+'</span>'+\n    '<span>🐺 '+s.wolf+'</span>'+\n    '<span>🏠 '+s.houses+'</span>'+\n    '<span>'+({sun:'☀️',rain:'🌧️',snow:'❄️',storm:'⛈️'}[weather])+' '+s.weatherCn+'</span>'+\n    '<span>'+(s.war?'⚔️ 交战':'🕊️ 和平')+'</span>'+\n    (s.paused?'<span>⏸ 暂停</span>':'')+(s.speed>1?'<span>⏩ '+s.speed+'倍</span>':'');\n}\n/* 触摸/点击画面 → 用当前画笔放置 */\nfunction paintAt(ev){\n  var r=cv.getBoundingClientRect(),cx,cy;\n  if(ev.touches&&ev.touches.length){cx=ev.touches[0].clientX;cy=ev.touches[0].clientY;}\n  else{cx=ev.clientX;cy=ev.clientY;}\n  var x=Math.floor(((cx-r.left)*dpr-ox)/cell),y=Math.floor(((cy-r.top)*dpr-oy)/cell);\n  if(!inside(x,y))return;\n  if(brush==='meteor')meteor(x,y,5);\n  else if(brush==='fire')ignite(x,y,7);\n  else if(brush==='house'){houses.push({x:x,y:y,tribe:ri(0,3)});terrainDirty=true;}\n  else if(['villager','sheep','wolf'].indexOf(brush)>=0)units.push(mk(brush,x,y,ri(0,3)));\n  else{\n    var tt={forest:FOREST,water:WATER,grass:GRASS,hill:HILL,sand:SAND,snow:SNOW}[brush];\n    terrain[idx(x,y)]=tt;terrainDirty=true;\n  }\n  updateStats();\n}\nvar down=false;\ncv.addEventListener('pointerdown',function(e){down=true;paintAt(e);e.preventDefault();});\ncv.addEventListener('pointermove',function(e){if(down)paintAt(e);});\naddEventListener('pointerup',function(){down=false;});\ncv.addEventListener('touchstart',function(e){e.preventDefault();},{passive:false});\nvar _portrait=null;\nfunction isPortrait(){var r=stage.getBoundingClientRect();return r.height>r.width*1.15;}\naddEventListener('resize',function(){\n  var p=isPortrait();\n  if(_portrait!==null&&p!==_portrait){setupGrid();genWorld();} // 转屏时重建世界以适配\n  _portrait=p;resize();\n});\n\n/* ---------- 主循环 ---------- */\nvar acc=0,last=performance.now();\nfunction loop(now){\n  var dt=now-last;last=now;\n  if(!paused){\n    acc+=dt*speed;\n    var guard=0;\n    while(acc>=170&&guard++<4){acc-=170;simulate();}\n  }\n  draw();\n  if(tick%6===0)updateStats();\n  requestAnimationFrame(loop);\n}\ntry{if(window.top!==window.self)document.body.classList.add('in-frame');}catch(e){document.body.classList.add('in-frame');}\nsetupGrid();_portrait=isPortrait();resize();genWorld();updateStats();\nsay('世界生成好了 🌍 我是芝麻，<i>用中文跟我说一句</i>，我就把世界改成那样。');\npost('ready',{name:'芝麻世界 · AI 沙盒',state:state()});\nrequestAnimationFrame(loop);\n\n/* 自检/扩展接口 */\nwindow.ZM={cmd:cmd,state:state,parse:parse,reset:reset,simulate:simulate,\n  exec:function(name,opt){\n    opt=opt||{};\n    if(name==='meteor'){var a=area(opt.where);meteor(a.x,a.y,opt.r);}\n    else if(name==='spawn')spawn(opt.type||'sheep',opt.n||8,opt.where);\n    else if(name==='weather')setW(opt.v||'rain');\n    else if(name==='war')war=opt.v!==false;\n    else if(name==='heal')heal();\n    else if(name==='reset')reset();\n    updateStats();return state();\n  }};\n})();\n<\/script>\n\n<!-- v7.4 返回入口（iframe 内隐藏，独立打开时可见） -->\n<style>\n#zmGameBack{position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:9999;\n  height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);\n  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);\n  -webkit-tap-highlight-color:transparent}\n#zmGameBack.show{display:inline-flex}\n#zmGameBack:active{transform:scale(.95)}\n</style>\n<a id=\"zmGameBack\" href=\"https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU\" title=\"返回芝麻锤\">‹ 返回</a>\n<script>\n(function(){\n  try{\n    if(window.top!==window.self)return;\n    var b=document.getElementById('zmGameBack');if(!b)return;\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc)b.href='/portal.html?sharecode='+encodeURIComponent(sc);\n    b.classList.add('show');\n    b.addEventListener('click',function(e){if(history.length>1){e.preventDefault();history.back();}});\n  }catch(_){}\n})();\n<\/script>\n</body>\n</html>\n", "builtin/2048.html": "<!doctype html>\n<html lang=\"zh\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<title>2048 · 芝麻锤</title>\n<style>\n  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,\"PingFang SC\",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}\n  h1{font-size:30px;margin:8px 0;letter-spacing:1px}\n  .bar{display:flex;gap:10px;align-items:center;margin-bottom:12px}\n  .score{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px}\n  .score b{color:#ffb15c}\n  .board{position:relative;width:min(92vw,360px);height:min(92vw,360px);background:#161a22;border-radius:14px;padding:10px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:10px;touch-action:none}\n  .cell{background:#0c0e12;border-radius:8px}\n  .tile{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:800;border-radius:8px;transition:all .12s ease}\n  button{margin-top:14px;background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}\n  .hint{color:#9aa0ab;font-size:13px;margin-top:10px;text-align:center;line-height:1.6}\n  .over{position:absolute;inset:0;background:rgba(12,14,18,.86);border-radius:14px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5}\n  .over.show{display:flex}\n  .over h2{margin:0;font-size:24px}\n</style>\n<body>\n<h1>2048</h1>\n<div class=\"bar\"><div class=\"score\">得分 <b id=\"s\">0</b></div><div class=\"score\">最高 <b id=\"best\">0</b></div></div>\n<div class=\"board\" id=\"board\">\n  <div class=\"over\" id=\"over\"><h2 id=\"ovt\">游戏结束</h2><button onclick=\"restart()\">再来一局</button></div>\n</div>\n<button onclick=\"restart()\">重新开始</button>\n<div class=\"hint\">方向键 / 滑动屏幕 移动方块，相同数字合并。<br>目标：凑出 2048！</div>\n<script>\nconst N=4, board=document.getElementById('board'), over=document.getElementById('over');\nlet grid, score=0, best=+(localStorage.getItem('g2048best')||0);\ndocument.getElementById('best').textContent=best;\nfunction empty(){return Array.from({length:N},()=>Array(N).fill(0));}\nfunction spawn(){let e=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!grid[y][x])e.push([x,y]);if(!e.length)return;let p=e[Math.floor(Math.random()*e.length)];grid[p[1]][p[0]]=Math.random()<0.9?2:4;}\nfunction draw(){[...board.querySelectorAll('.tile')].forEach(t=>t.remove());const pad=10,gw=board.clientWidth-pad*2,gap=10,sz=(gw-gap*(N-1))/N;\n  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=grid[y][x];if(!v)continue;let t=document.createElement('div');t.className='tile';\n    t.style.width=sz+'px';t.style.height=sz+'px';t.style.left=(pad+x*(sz+gap))+'px';t.style.top=(pad+y*(sz+gap))+'px';t.textContent=v;\n    t.style.background=v<=4?'#3a3f4b':v<=8?'#e9a23b':v<=32?'#ef7d2a':v<=64?'#ec5f1f':v<=256?'#f6b73c':v<=512?'#f7a72f':v<=1024?'#f59b2a':v<2048?'#ffcf3a':'#ffd84a';\n    t.style.color=v<=4?'#fff':'#1a1208';t.style.fontSize=(v<100?26:(v<1000?20:16))+'px';board.appendChild(t);}}\nfunction slideLeft(row){let nums=row.filter(v=>v),out=[],i=0;while(i<nums.length){if(i+1<nums.length&&nums[i]===nums[i+1]){out.push(nums[i]*2);score+=nums[i]*2;i+=2;}else{out.push(nums[i]);i++;}}while(out.length<N)out.push(0);return out;}\nfunction transpose(g){return g[0].map((_,x)=>g.map(r=>r[x]));}\nfunction rev(g){return g.map(r=>[...r].reverse());}\nfunction moveLeft(){let moved=false;for(let y=0;y<N;y++){const before=grid[y].join();grid[y]=slideLeft(grid[y]);if(grid[y].join()!==before)moved=true;}return moved;}\nfunction move(dir){const before=JSON.stringify(grid);\n  if(dir===3)moveLeft();\n  else if(dir===1){grid=rev(grid);moveLeft();grid=rev(grid);}\n  else if(dir===0){grid=transpose(grid);moveLeft();grid=transpose(grid);}\n  else if(dir===2){grid=transpose(grid);grid=rev(grid);moveLeft();grid=rev(grid);grid=transpose(grid);}\n  if(JSON.stringify(grid)!==before)spawn();\n  draw();document.getElementById('s').textContent=score;\n  if(score>best){best=score;localStorage.setItem('g2048best',best);document.getElementById('best').textContent=best;}\n  if(!movesLeft()){over.classList.add('show');document.getElementById('ovt').textContent=has2048()?'🎉 你赢了！':'游戏结束';}}\nfunction has2048(){return grid.flat().includes(2048);}\nfunction movesLeft(){for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!grid[y][x])return true;if(x<N-1&&grid[y][x]===grid[y][x+1])return true;if(y<N-1&&grid[y][x]===grid[y+1][x])return true;}return false;}\nfunction restart(){grid=empty();score=0;document.getElementById('s').textContent=0;over.classList.remove('show');spawn();spawn();draw();}\naddEventListener('keydown',e=>{const k={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3}[e.key];if(k!=null)e.preventDefault(),move(k);});\nlet sx=0,sy=0;board.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});\nboard.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>24||Math.abs(dy)>24)move(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));});\nrestart();\n<\/script>\n\n\n<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->\n<style>\n#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;\n  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);\n  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);\n  -webkit-tap-highlight-color:transparent}\n#zmGameBack.show{display:inline-flex}\n#zmGameBack:active{transform:scale(.95)}\n</style>\n<a id=\"zmGameBack\" href=\"https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU\" title=\"返回芝麻锤\">‹ 返回</a>\n<script>\n(function(){\n  try{\n    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）\n    var b=document.getElementById('zmGameBack'); if(!b) return;\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);\n    b.classList.add('show');\n    b.addEventListener('click',function(e){\n      // 有历史记录则优先回退，避免又开一个新页\n      if(history.length>1){ e.preventDefault(); history.back(); }\n    });\n  }catch(_){}\n})();\n<\/script>\n\n", "builtin/snake.html": "<!doctype html>\n<html lang=\"zh\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<title>贪吃蛇 · 芝麻锤</title>\n<style>\n  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,\"PingFang SC\",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px;gap:12px}\n  h1{font-size:26px;margin:6px 0}\n  .bar{display:flex;gap:10px}.score{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px}.score b{color:#ffb15c}\n  canvas{background:#161a22;border-radius:14px;touch-action:none;width:min(92vw,360px);height:min(92vw,360px)}\n  button{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}\n  .hint{color:#9aa0ab;font-size:13px;text-align:center;line-height:1.6}\n</style>\n<body>\n<h1>🐍 贪吃蛇</h1>\n<div class=\"bar\"><div class=\"score\">得分 <b id=\"s\">0</b></div><div class=\"score\">最高 <b id=\"best\">0</b></div></div>\n<canvas id=\"c\" width=\"360\" height=\"360\"></canvas>\n<button id=\"btn\">开始 / 暂停</button>\n<div class=\"hint\">方向键 / 滑动屏幕 控制方向，吃豆变长。<br>撞墙或咬到自己即结束。</div>\n<script>\nconst c=document.getElementById('c'),x=c.getContext('2d'),SZ=24,COLS=c.width/SZ,ROWS=c.height/SZ;\nlet snake,dir,food,score=0,best=+(localStorage.getItem('snakebest')||0),timer=null,running=false,next=null;\ndocument.getElementById('best').textContent=best;\nfunction reset(){snake=[{x:8,y:8},{x:7,y:8},{x:6,y:8}];dir={x:1,y:0};next=null;score=0;document.getElementById('s').textContent=0;place();}\nfunction place(){let e=[];for(let y=0;y<ROWS;y++)for(let xx=0;xx<COLS;xx++)if(!snake.some(s=>s.x===xx&&s.y===y))e.push({x:xx,y});food=e[Math.floor(Math.random()*e.length)];}\nfunction loop(){const d=next||dir;if((d.x&&d.x===-dir.x)||(d.y&&d.y===-dir.y)){}else dir=d;\n  const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};\n  if(h.x<0||h.y<0||h.x>=COLS||h.y>=ROWS||snake.some(s=>s.x===h.x&&s.y===h.y)){return stop();}\n  snake.unshift(h);if(h.x===food.x&&h.y===food.y){score++;document.getElementById('s').textContent=score;if(score>best){best=score;localStorage.setItem('snakebest',best);document.getElementById('best').textContent=best;}place();}else snake.pop();draw();}\nfunction draw(){x.clearRect(0,0,c.width,c.height);x.fillStyle='#ff5a3c';x.fillRect(food.x*SZ+3,food.y*SZ+3,SZ-6,SZ-6);\n  snake.forEach((s,i)=>{x.fillStyle=i===0?'#ffb15c':'#27c08a';x.fillRect(s.x*SZ+2,s.y*SZ+2,SZ-4,SZ-4);});}\nfunction stop(){clearInterval(timer);timer=null;running=false;document.getElementById('btn').textContent='开始';}\nfunction start(){if(running)return;running=true;document.getElementById('btn').textContent='暂停';timer=setInterval(loop,110);}\ndocument.getElementById('btn').onclick=()=>running?stop():start();\naddEventListener('keydown',e=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(m)e.preventDefault(),next={x:m[0],y:m[1]};});\nlet sx=0,sy=0;c.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});\nc.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});\nc.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>20||Math.abs(dy)>20)next=Math.abs(dx)>Math.abs(dy)?{x:dx>0?1:-1,y:0}:{x:0,y:dy>0?1:-1};});\nreset();draw();\n<\/script>\n\n\n<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->\n<style>\n#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;\n  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);\n  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);\n  -webkit-tap-highlight-color:transparent}\n#zmGameBack.show{display:inline-flex}\n#zmGameBack:active{transform:scale(.95)}\n</style>\n<a id=\"zmGameBack\" href=\"https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU\" title=\"返回芝麻锤\">‹ 返回</a>\n<script>\n(function(){\n  try{\n    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）\n    var b=document.getElementById('zmGameBack'); if(!b) return;\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);\n    b.classList.add('show');\n    b.addEventListener('click',function(e){\n      // 有历史记录则优先回退，避免又开一个新页\n      if(history.length>1){ e.preventDefault(); history.back(); }\n    });\n  }catch(_){}\n})();\n<\/script>\n\n", "builtin/breakout.html": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none';\">\n<title>弹球打砖块 · 芝麻锤</title>\n<style>\n*{box-sizing:border-box}\nbody{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px;gap:10px;touch-action:none}\nh1{font-size:20px;margin:2px}\n.bar{display:flex;gap:10px}\n.sc{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700}\n.sc b{color:#ffb15c}\n#cv{background:#0a0f1a;border-radius:14px;width:min(92vw,340px);height:min(120vw,460px);touch-action:none}\nbutton{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 22px;font-size:15px;font-weight:700;cursor:pointer}\n.hint{color:#9aa0ab;font-size:13px;text-align:center;max-width:340px}\n</style>\n</head>\n<body>\n<h1>🧱 弹球打砖块</h1>\n<div class=\"bar\"><div class=\"sc\">得分 <b id=\"s\">0</b></div><div class=\"sc\">生命 <b id=\"life\">3</b></div></div>\n<canvas id=\"cv\"></canvas>\n<button id=\"btn\">开始</button>\n<div class=\"hint\">键盘 ← → / A D 或手指左右拖动挡板，弹球打掉全部砖块即获胜！</div>\n<script>\nconst cv=document.getElementById('cv'),ctx=cv.getContext('2d'),B=document.getElementById('btn');\nlet W=320,H=440,paddle,ball,bricks=[],score=0,life=3,run=false,raf=null,last=0;\nconst COLS=6,ROWS=4;\nfunction fit(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;\n  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);\n  ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;\n  if(paddle){paddle.y=H-30;paddle.x=Math.min(paddle.x,W-paddle.w);}}\nfunction buildBricks(){bricks=[];const bw=(W-16)/COLS-6,bh=18;\n  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)\n    bricks.push({x:8+c*((W-16)/COLS),y:40+r*(bh+6),w:bw,h:bh,alive:true,\n      color:['#ff5a3c','#ffb15c','#ffd166','#4dd2ff'][r]});}\nfunction resetBall(){ball={x:W/2,y:H-50,vx:120*(Math.random()<.5?-1:1),vy:-160,r:7};}\nfunction reset(){paddle={x:W/2-40,y:H-30,w:80,h:12};score=0;life=3;buildBricks();resetBall();\n  document.getElementById('s').textContent=0;document.getElementById('life').textContent=3;}\nfunction draw(){ctx.clearRect(0,0,W,H);\n  for(const b of bricks)if(b.alive){ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h);}\n  ctx.fillStyle='#4dd2ff';ctx.fillRect(paddle.x,paddle.y,paddle.w,paddle.h);\n  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fill();}\nfunction endGame(win){run=false;cancelAnimationFrame(raf);B.textContent='再来一局';B.onclick=start;draw();\n  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,H/2-32,W,64);\n  ctx.fillStyle='#fff';ctx.font='700 20px system-ui';ctx.textAlign='center';\n  ctx.fillText(win?'🎉 通关！得分 '+score:'游戏结束 · 得分 '+score,W/2,H/2+6);}\nfunction loop(t){if(!run)return;const dt=Math.min((t-last)/1000,0.04);last=t;\n  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;\n  if(ball.x<ball.r){ball.x=ball.r;ball.vx=-ball.vx;}\n  if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx=-ball.vx;}\n  if(ball.y<ball.r){ball.y=ball.r;ball.vy=-ball.vy;}\n  // 挡板\n  if(ball.vy>0&&ball.y+ball.r>paddle.y&&ball.y<ball.y+paddle.h&&\n     ball.x>paddle.x&&ball.x<paddle.x+paddle.w){\n    ball.y=paddle.y-ball.r;\n    const hit=(ball.x-(paddle.x+paddle.w/2))/(paddle.w/2);\n    const sp=Math.hypot(ball.vx,ball.vy)*1.02;\n    ball.vx=sp*hit*0.8;ball.vy=-Math.abs(sp*Math.sqrt(1-Math.min(hit*hit*0.64,0.9)));\n  }\n  // 砖块碰撞\n  for(const b of bricks)if(b.alive&&ball.x>b.x&&ball.x<b.x+b.w&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+b.h){\n    b.alive=false;ball.vy=-ball.vy;score+=10;document.getElementById('s').textContent=score;break;}\n  if(bricks.every(b=>!b.alive)){endGame(true);return;}\n  // 掉落\n  if(ball.y>H+ball.r){life--;document.getElementById('life').textContent=life;\n    if(life<=0){endGame(false);return;}resetBall();}\n  draw();raf=requestAnimationFrame(loop);}\nfunction start(){reset();run=true;B.textContent='结束';B.onclick=stop;last=performance.now();raf=requestAnimationFrame(loop);}\nfunction stop(){run=false;cancelAnimationFrame(raf);B.textContent='再来一局';B.onclick=start;\n  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,H/2-28,W,56);ctx.fillStyle='#fff';\n  ctx.font='700 19px system-ui';ctx.textAlign='center';ctx.fillText('已暂停',W/2,H/2+6);}\nfunction move(cx){if(!run)return;const r=cv.getBoundingClientRect();paddle.x=Math.max(0,Math.min(W-paddle.w,cx-r.left-paddle.w/2));}\ncv.addEventListener('mousemove',e=>move(e.clientX));\ncv.addEventListener('touchmove',e=>{e.preventDefault();move(e.touches[0].clientX);},{passive:false});\ncv.addEventListener('touchstart',e=>{move(e.touches[0].clientX);},{passive:true});\nconst keys={};window.addEventListener('keydown',e=>{keys[e.key]=true;});\nwindow.addEventListener('keyup',e=>{keys[e.key]=false;});\nsetInterval(()=>{if(!run)return;if(keys['ArrowLeft']||keys['a']||keys['A'])paddle.x=Math.max(0,paddle.x-7);\n  if(keys['ArrowRight']||keys['d']||keys['D'])paddle.x=Math.min(W-paddle.w,paddle.x+7);},16);\nB.onclick=start;window.addEventListener('resize',fit);fit();reset();draw();\n<\/script>\n\n<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->\n<style>\n#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;\n  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);\n  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);\n  -webkit-tap-highlight-color:transparent}\n#zmGameBack.show{display:inline-flex}\n#zmGameBack:active{transform:scale(.95)}\n</style>\n<a id=\"zmGameBack\" href=\"https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU\" title=\"返回芝麻锤\">‹ 返回</a>\n<script>\n(function(){\n  try{\n    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）\n    var b=document.getElementById('zmGameBack'); if(!b) return;\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);\n    b.classList.add('show');\n    b.addEventListener('click',function(e){\n      // 有历史记录则优先回退，避免又开一个新页\n      if(history.length>1){ e.preventDefault(); history.back(); }\n    });\n  }catch(_){}\n})();\n<\/script>\n\n\n</body>\n</html>\n", "builtin/shooter.html": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none';\">\n<title>飞机大战 · 芝麻锤</title>\n<style>\n*{box-sizing:border-box}\nbody{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px;gap:10px;touch-action:none}\nh1{font-size:20px;margin:2px}\n.bar{display:flex;gap:10px}\n.sc{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700}\n.sc b{color:#ffb15c}\n#cv{background:#0a0f1a;border-radius:14px;width:min(92vw,340px);height:min(120vw,460px);touch-action:none}\nbutton{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 22px;font-size:15px;font-weight:700;cursor:pointer}\n.hint{color:#9aa0ab;font-size:13px;text-align:center;max-width:340px}\n</style>\n</head>\n<body>\n<h1>✈️ 飞机大战</h1>\n<div class=\"bar\"><div class=\"sc\">得分 <b id=\"s\">0</b></div><div class=\"sc\">最高 <b id=\"best\">0</b></div></div>\n<canvas id=\"cv\"></canvas>\n<button id=\"btn\">开始</button>\n<div class=\"hint\">键盘 ← → / A D 或手指左右拖动移动战机，自动发射子弹击落敌机，别被撞到！</div>\n<script>\nconst cv=document.getElementById('cv'),ctx=cv.getContext('2d'),B=document.getElementById('btn');\nlet W=320,H=440,ship,bullets=[],enemies=[],score=0,best=0,run=false,raf=null,last=0,spawnT=0,fireT=0;\nfunction fit(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;\n  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);\n  ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;\n  if(ship){ship.x=Math.min(ship.x,W-30);ship.y=H-50;}}\nfunction reset(){ship={x:W/2-15,y:H-50,w:30,h:30};bullets=[];enemies=[];score=0;spawnT=0;fireT=0;\n  document.getElementById('s').textContent=0;}\nfunction spawnEnemy(){enemies.push({x:20+Math.random()*(W-56),y:-30,w:26,h:26,v:70+Math.random()*70+score*0.15});}\nfunction drawShip(x,y){ctx.fillStyle='#4dd2ff';ctx.beginPath();ctx.moveTo(x+15,y);ctx.lineTo(x+30,y+30);\n  ctx.lineTo(x+15,y+24);ctx.lineTo(x,y+30);ctx.closePath();ctx.fill();}\nfunction draw(){ctx.clearRect(0,0,W,H);\n  drawShip(ship.x,ship.y);\n  ctx.fillStyle='#ffd166';for(const b of bullets)ctx.fillRect(b.x,b.y,4,12);\n  ctx.fillStyle='#ff5a3c';for(const e of enemies){ctx.fillRect(e.x,e.y,e.w,e.h);\n    ctx.fillStyle='#0a0f1a';ctx.fillRect(e.x+6,e.y+7,14,6);ctx.fillStyle='#ff5a3c';}}\nfunction loop(t){if(!run)return;const dt=Math.min((t-last)/1000,0.05);last=t;\n  spawnT+=dt;fireT+=dt;\n  if(fireT>0.22){fireT=0;bullets.push({x:ship.x+13,y:ship.y});}\n  if(spawnT>0.7-score*0.002){spawnT=0;spawnEnemy();}\n  for(const b of bullets)b.y-=380*dt;\n  for(const e of enemies){\n    e.y+=e.v*dt;\n    if(e.y>ship.y-10&&e.y<ship.y+ship.h&&e.x<ship.x+ship.w&&e.x+e.w>ship.x)return stop();\n  }\n  // 子弹命中\n  bullets.forEach(b=>{enemies.forEach(e=>{if(!e.dead&&b.x>e.x&&b.x<e.x+e.w&&b.y>e.y&&b.y<e.y+e.h){\n    e.dead=true;b.y=-999;score+=10;document.getElementById('s').textContent=Math.floor(score);}});});\n  bullets=bullets.filter(b=>b.y>-20);\n  enemies=enemies.filter(e=>!e.dead&&e.y<H+40);\n  score+=dt*2;\n  draw();raf=requestAnimationFrame(loop);}\nfunction start(){reset();run=true;B.textContent='结束';B.onclick=stop;last=performance.now();raf=requestAnimationFrame(loop);}\nfunction stop(){run=false;cancelAnimationFrame(raf);\n  if(Math.floor(score)>best){best=Math.floor(score);document.getElementById('best').textContent=best;}\n  B.textContent='再来一局';B.onclick=start;draw();\n  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,H/2-30,W,60);\n  ctx.fillStyle='#fff';ctx.font='700 19px system-ui';ctx.textAlign='center';\n  ctx.fillText('游戏结束 · 得分 '+Math.floor(score),W/2,H/2+6);}\nfunction move(cx){if(!run)return;const r=cv.getBoundingClientRect();ship.x=Math.max(0,Math.min(W-ship.w,cx-r.left-ship.w/2));}\ncv.addEventListener('mousemove',e=>move(e.clientX));\ncv.addEventListener('touchmove',e=>{e.preventDefault();move(e.touches[0].clientX);},{passive:false});\ncv.addEventListener('touchstart',e=>{move(e.touches[0].clientX);},{passive:true});\nconst keys={};window.addEventListener('keydown',e=>{keys[e.key]=true;});\nwindow.addEventListener('keyup',e=>{keys[e.key]=false;});\nsetInterval(()=>{if(!run)return;if(keys['ArrowLeft']||keys['a']||keys['A'])ship.x=Math.max(0,ship.x-7);\n  if(keys['ArrowRight']||keys['d']||keys['D'])ship.x=Math.min(W-ship.w,ship.x+7);},16);\nB.onclick=start;window.addEventListener('resize',fit);fit();reset();draw();\n<\/script>\n\n<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->\n<style>\n#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;\n  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);\n  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);\n  -webkit-tap-highlight-color:transparent}\n#zmGameBack.show{display:inline-flex}\n#zmGameBack:active{transform:scale(.95)}\n</style>\n<a id=\"zmGameBack\" href=\"https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU\" title=\"返回芝麻锤\">‹ 返回</a>\n<script>\n(function(){\n  try{\n    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）\n    var b=document.getElementById('zmGameBack'); if(!b) return;\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);\n    b.classList.add('show');\n    b.addEventListener('click',function(e){\n      // 有历史记录则优先回退，避免又开一个新页\n      if(history.length>1){ e.preventDefault(); history.back(); }\n    });\n  }catch(_){}\n})();\n<\/script>\n\n\n</body>\n</html>\n", "builtin/memory.html": "<!doctype html>\n<html lang=\"zh\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<title>记忆翻牌 · 芝麻锤</title>\n<style>\n  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,\"PingFang SC\",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px;gap:12px}\n  h1{font-size:26px;margin:6px 0}\n  .bar{display:flex;gap:10px}.score{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px}.score b{color:#ffb15c}\n  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(92vw,360px)}\n  .card{aspect-ratio:1;background:#161a22;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:34px;cursor:pointer;position:relative;transform-style:preserve-3d;transition:transform .3s;user-select:none}\n  .card.flip,.card.done{transform:rotateY(180deg)}\n  .face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:12px;backface-visibility:hidden}\n  .front{background:#161a22;color:#9aa0ab;font-size:22px}\n  .back{background:#ff5a3c;transform:rotateY(180deg)}\n  .done .back{background:#27c08a}\n  button{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}\n  .hint{color:#9aa0ab;font-size:13px;text-align:center;line-height:1.6}\n  .msg{font-size:18px;font-weight:700;min-height:22px}\n</style>\n<body>\n<h1>🃏 记忆翻牌</h1>\n<div class=\"bar\"><div class=\"score\">步数 <b id=\"m\">0</b></div><div class=\"score\">配对 <b id=\"p\">0</b>/8</div></div>\n<div class=\"msg\" id=\"msg\">翻开两张相同的牌即可配对</div>\n<div class=\"grid\" id=\"grid\"></div>\n<button onclick=\"init()\">重新开始</button>\n<div class=\"hint\">点开卡片记住位置，找出两两相同的图案。</div>\n<script>\nconst EMO=['🍎','🍌','🍇','🍉','🍓','🍒','🥝','🍑'],grid=document.getElementById('grid');\nlet deck=[],first=null,lock=false,pairs=0,moves=0;\nfunction shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}\nfunction init(){deck=shuffle([...EMO,...EMO]);grid.innerHTML='';first=null;lock=false;pairs=0;moves=0;document.getElementById('m').textContent=0;document.getElementById('p').textContent=0;document.getElementById('msg').textContent='翻开两张相同的牌即可配对';\n  deck.forEach((e,i)=>{const c=document.createElement('div');c.className='card';c.dataset.i=i;c.dataset.v=e;c.innerHTML=`<div class=\"face front\">?</div><div class=\"face back\">${e}</div>`;c.onclick=()=>flip(c);grid.appendChild(c);});}\nfunction flip(c){if(lock||c.classList.contains('flip')||c.classList.contains('done'))return;c.classList.add('flip');\n  if(!first){first=c;return;}\n  moves++;document.getElementById('m').textContent=moves;lock=true;\n  if(first.dataset.v===c.dataset.v){first.classList.add('done');c.classList.add('done');first=null;lock=false;pairs++;document.getElementById('p').textContent=pairs;\n    if(pairs===8)document.getElementById('msg').textContent='🎉 全部配对完成！';}\n  else{document.getElementById('msg').textContent='不一样，再试试';setTimeout(()=>{first.classList.remove('flip');c.classList.remove('flip');first=null;lock=false;document.getElementById('msg').textContent='继续翻牌';},700);}}\ninit();\n<\/script>\n\n\n<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->\n<style>\n#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;\n  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);\n  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);\n  -webkit-tap-highlight-color:transparent}\n#zmGameBack.show{display:inline-flex}\n#zmGameBack:active{transform:scale(.95)}\n</style>\n<a id=\"zmGameBack\" href=\"https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU\" title=\"返回芝麻锤\">‹ 返回</a>\n<script>\n(function(){\n  try{\n    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）\n    var b=document.getElementById('zmGameBack'); if(!b) return;\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);\n    b.classList.add('show');\n    b.addEventListener('click',function(e){\n      // 有历史记录则优先回退，避免又开一个新页\n      if(history.length>1){ e.preventDefault(); history.back(); }\n    });\n  }catch(_){}\n})();\n<\/script>\n\n", "builtin/tictactoe.html": "<!doctype html>\n<html lang=\"zh\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<title>井字棋 · 芝麻锤</title>\n<style>\n  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,\"PingFang SC\",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px;gap:12px}\n  h1{font-size:26px;margin:6px 0}\n  .msg{font-size:18px;font-weight:700;min-height:24px}\n  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(92vw,300px)}\n  .cell{aspect-ratio:1;background:#161a22;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:800;cursor:pointer;user-select:none}\n  .cell.x{color:#ffb15c}.cell.o{color:#27c08a}\n  button{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}\n  .hint{color:#9aa0ab;font-size:13px;text-align:center;line-height:1.6}\n</style>\n<body>\n<h1>⭕ 井字棋</h1>\n<div class=\"msg\" id=\"msg\">你执 ❌，先手！</div>\n<div class=\"board\" id=\"b\"></div>\n<button onclick=\"init()\">重新开始</button>\n<div class=\"hint\">点空格落子，AI 执 ⭕ 会自动应对。三连即胜。</div>\n<script>\nconst b=document.getElementById('b'),HUM='❌',AI='⭕';let cells=[],turn=true,over=false;\nfunction init(){cells=Array(9).fill('');b.innerHTML='';over=false;turn=true;document.getElementById('msg').textContent='你执 ❌，先手！';\n  for(let i=0;i<9;i++){const c=document.createElement('div');c.className='cell';c.onclick=()=>play(i);b.appendChild(c);}}\nfunction render(){[...b.children].forEach((c,i)=>{c.textContent=cells[i];c.className='cell '+(cells[i]==='❌'?'x':cells[i]==='⭕'?'o':'');});}\nfunction win(p){const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];return L.some(([a,d,e])=>cells[a]===p&&cells[d]===p&&cells[e]===p);}\nfunction full(){return cells.every(v=>v);}\nfunction play(i){if(over||!turn||cells[i])return;cells[i]=HUM;render();if(win(HUM))return end('🎉 你赢了！');if(full())return end('平局！');turn=false;document.getElementById('msg').textContent='AI 思考中…';setTimeout(ai,260);}\nfunction ai(){let i=best('⭕');if(i<0)i=best('❌');if(i<0){const e=cells.map((v,j)=>v?'':j).filter(v=>v!=='');i=e[Math.floor(Math.random()*e.length)];}\n  if(i==null||i<0){turn=true;return;}cells[i]=AI;render();if(win(AI))return end('🤖 AI 赢了');if(full())return end('平局！');turn=true;document.getElementById('msg').textContent='轮到你了';}\nfunction best(p){const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];\n  for(const[a,d,e]of L){const t=[cells[a],cells[d],cells[e]];if(t.filter(v=>v===p).length===2&&t.includes(''))return[a,d,e][t.indexOf('')];}return -1;}\nfunction end(m){over=true;document.getElementById('msg').textContent=m;}\ninit();\n<\/script>\n\n\n<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->\n<style>\n#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;\n  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);\n  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);\n  -webkit-tap-highlight-color:transparent}\n#zmGameBack.show{display:inline-flex}\n#zmGameBack:active{transform:scale(.95)}\n</style>\n<a id=\"zmGameBack\" href=\"https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU\" title=\"返回芝麻锤\">‹ 返回</a>\n<script>\n(function(){\n  try{\n    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）\n    var b=document.getElementById('zmGameBack'); if(!b) return;\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);\n    b.classList.add('show');\n    b.addEventListener('click',function(e){\n      // 有历史记录则优先回退，避免又开一个新页\n      if(history.length>1){ e.preventDefault(); history.back(); }\n    });\n  }catch(_){}\n})();\n<\/script>\n\n", "builtin/whack.html": "<!doctype html>\n<html lang=\"zh\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<title>打地鼠 · 芝麻锤</title>\n<style>\n  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,\"PingFang SC\",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px;gap:12px}\n  h1{font-size:26px;margin:6px 0}\n  .bar{display:flex;gap:10px}.score{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px}.score b{color:#ffb15c}\n  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(92vw,330px)}\n  .hole{aspect-ratio:1;background:#161a22;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:46px;cursor:pointer;user-select:none;overflow:hidden;transition:background .1s}\n  .hole.up{background:#ff5a3c}\n  button{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}\n  .hint{color:#9aa0ab;font-size:13px;text-align:center;line-height:1.6}\n</style>\n<body>\n<h1>🔨 打地鼠</h1>\n<div class=\"bar\"><div class=\"score\">得分 <b id=\"s\">0</b></div><div class=\"score\">时间 <b id=\"t\">30</b>s</div></div>\n<div class=\"grid\" id=\"grid\"></div>\n<button id=\"btn\">开始</button>\n<div class=\"hint\">地鼠冒头时快点它！30 秒内打中越多分越高。</div>\n<script>\nconst grid=document.getElementById('grid');let holes=[],score=0,time=30,timer=null,spawnT=null,running=false;\nfor(let i=0;i<9;i++){const h=document.createElement('div');h.className='hole';h.onclick=()=>hit(i);grid.appendChild(h);holes.push(h);}\nfunction hit(i){if(!running||!holes[i].classList.contains('up'))return;holes[i].classList.remove('up');holes[i].textContent='';score++;document.getElementById('s').textContent=score;}\nfunction spawn(){holes.forEach(h=>{h.classList.remove('up');h.textContent='';});if(!running)return;const i=Math.floor(Math.random()*9);holes[i].classList.add('up');holes[i].textContent='🐹';spawnT=setTimeout(spawn,520+Math.random()*420);}\nfunction tick(){time--;document.getElementById('t').textContent=time;if(time<=0)stop();}\nfunction stop(){running=false;clearInterval(timer);clearTimeout(spawnT);holes.forEach(h=>{h.classList.remove('up');h.textContent='';});document.getElementById('btn').textContent='再来一局';document.getElementById('btn').onclick=start;}\nfunction start(){score=0;time=30;document.getElementById('s').textContent=0;document.getElementById('t').textContent=30;running=true;document.getElementById('btn').textContent='结束';document.getElementById('btn').onclick=stop;timer=setInterval(tick,1000);spawn();}\n<\/script>\n\n\n<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->\n<style>\n#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;\n  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);\n  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);\n  -webkit-tap-highlight-color:transparent}\n#zmGameBack.show{display:inline-flex}\n#zmGameBack:active{transform:scale(.95)}\n</style>\n<a id=\"zmGameBack\" href=\"https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU\" title=\"返回芝麻锤\">‹ 返回</a>\n<script>\n(function(){\n  try{\n    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）\n    var b=document.getElementById('zmGameBack'); if(!b) return;\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);\n    b.classList.add('show');\n    b.addEventListener('click',function(e){\n      // 有历史记录则优先回退，避免又开一个新页\n      if(history.length>1){ e.preventDefault(); history.back(); }\n    });\n  }catch(_){}\n})();\n<\/script>\n\n", "builtin/dodge.html": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none';\">\n<title>躲避方块 · 芝麻锤</title>\n<style>\n*{box-sizing:border-box}\nbody{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px;gap:10px;touch-action:none}\nh1{font-size:20px;margin:2px}\n.bar{display:flex;gap:10px;align-items:center}\n.sc{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700}\n.sc b{color:#ffb15c}\n#cv{background:#161a22;border-radius:14px;width:min(92vw,360px);height:min(120vw,460px);touch-action:none}\nbutton{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 22px;font-size:15px;font-weight:700;cursor:pointer}\n.hint{color:#9aa0ab;font-size:13px;text-align:center;max-width:360px}\n</style>\n</head>\n<body>\n<h1>🧱 躲避方块</h1>\n<div class=\"bar\"><div class=\"sc\">得分 <b id=\"s\">0</b></div><div class=\"sc\">最高 <b id=\"best\">0</b></div></div>\n<canvas id=\"cv\"></canvas>\n<button id=\"btn\">开始</button>\n<div class=\"hint\">左右移动/滑动（键盘 ← → 或 A D，手机按住屏幕左右拖动）避开下落方块，坚持越久分越高！</div>\n<script>\nconst cv=document.getElementById('cv'),ctx=cv.getContext('2d');\nconst B=document.getElementById('btn');\nlet W=320,H=440,player,blocks=[],score=0,best=0,run=false,raf=null,last=0,spawnT=0,speed=1;\nfunction fit(){const r=cv.getBoundingClientRect();const dpr=window.devicePixelRatio||1;\n  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);\n  ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;\n  if(player){player.x=Math.min(player.x,W-34);player.y=H-46;}}\nfunction reset(){player={x:W/2-17,y:H-46,w:34,h:34};blocks=[];score=0;speed=1;spawnT=0;\n  document.getElementById('s').textContent=0;}\nfunction spawn(){const w=26+Math.random()*30;blocks.push({x:Math.random()*(W-w),y:-30,w:w,h:22+Math.random()*14,v:90+Math.random()*70+speed*8});}\nfunction draw(){ctx.clearRect(0,0,W,H);\n  ctx.fillStyle='#ff5a3c';ctx.fillRect(player.x,player.y,player.w,player.h);\n  ctx.fillStyle='#ffd166';for(const b of blocks)ctx.fillRect(b.x,b.y,b.w,b.h);}\nfunction loop(t){if(!run)return;const dt=Math.min((t-last)/1000,0.05);last=t;spawnT+=dt;\n  if(spawnT>0.55-speed*0.01){spawnT=0;spawn();}\n  for(const b of blocks){b.y+=b.v*dt;\n    if(b.y>player.y&&b.y<player.y+player.h&&b.x<player.x+player.w&&b.x+b.w>player.x){return stop();}}\n  blocks=blocks.filter(b=>b.y<H+40);\n  score+=dt*10;speed+=dt*0.05;document.getElementById('s').textContent=Math.floor(score);\n  draw();raf=requestAnimationFrame(loop);}\nfunction start(){reset();run=true;B.textContent='结束';B.onclick=stop;last=performance.now();\n  raf=requestAnimationFrame(loop);}\nfunction stop(){run=false;cancelAnimationFrame(raf);\n  if(Math.floor(score)>best){best=Math.floor(score);document.getElementById('best').textContent=best;}\n  B.textContent='再来一局';B.onclick=start;draw();\n  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,H/2-30,W,60);\n  ctx.fillStyle='#fff';ctx.font='700 20px system-ui';ctx.textAlign='center';\n  ctx.fillText('游戏结束 · 得分 '+Math.floor(score),W/2,H/2+6);}\nfunction move(cx){if(!run)return;const r=cv.getBoundingClientRect();player.x=Math.max(0,Math.min(W-player.w,cx-r.left-player.w/2));}\ncv.addEventListener('mousemove',e=>move(e.clientX));\ncv.addEventListener('touchmove',e=>{e.preventDefault();move(e.touches[0].clientX);},{passive:false});\ncv.addEventListener('touchstart',e=>{move(e.touches[0].clientX);},{passive:true});\nconst keys={};window.addEventListener('keydown',e=>{keys[e.key]=true;});\nwindow.addEventListener('keyup',e=>{keys[e.key]=false;});\nsetInterval(()=>{if(!run)return;if(keys['ArrowLeft']||keys['a']||keys['A'])player.x=Math.max(0,player.x-8);\n  if(keys['ArrowRight']||keys['d']||keys['D'])player.x=Math.min(W-player.w,player.x+8);},16);\nB.onclick=start;\nwindow.addEventListener('resize',fit);\nfit();reset();draw();\n<\/script>\n\n<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->\n<style>\n#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;\n  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);\n  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);\n  -webkit-tap-highlight-color:transparent}\n#zmGameBack.show{display:inline-flex}\n#zmGameBack:active{transform:scale(.95)}\n</style>\n<a id=\"zmGameBack\" href=\"https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU\" title=\"返回芝麻锤\">‹ 返回</a>\n<script>\n(function(){\n  try{\n    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）\n    var b=document.getElementById('zmGameBack'); if(!b) return;\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);\n    b.classList.add('show');\n    b.addEventListener('click',function(e){\n      // 有历史记录则优先回退，避免又开一个新页\n      if(history.length>1){ e.preventDefault(); history.back(); }\n    });\n  }catch(_){}\n})();\n<\/script>\n\n\n</body>\n</html>\n", "builtin/adventure.html": "<!doctype html>\n<html lang=\"zh\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">\n<title>AI 文字冒险 · 芝麻锤</title>\n<style>\n  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,\"PingFang SC\",sans-serif;display:flex;flex-direction:column;height:100vh;padding:14px;gap:10px}\n  .top{display:flex;justify-content:space-between;align-items:center}\n  h1{font-size:20px;margin:0}\n  .tag{font-size:12px;color:#9aa0ab}\n  #story{flex:1;overflow-y:auto;background:#161a22;border-radius:14px;padding:14px;line-height:1.7;font-size:15px}\n  .me{color:#ffb15c;font-weight:700;margin-top:10px}\n  .dm{margin-top:6px;white-space:pre-wrap}\n  #choices{display:flex;flex-direction:column;gap:8px}\n  .ch{background:#1f2630;border:1px solid #2c3540;color:#e8eaed;border-radius:12px;padding:11px 14px;font-size:14px;text-align:left;cursor:pointer}\n  .ch:active{background:#27c08a;color:#06281c}\n  .bar{display:flex;gap:8px}\n  #inp{flex:1;background:#161a22;border:1px solid #2c3540;border-radius:12px;color:#e8eaed;padding:11px 14px;font-size:15px;outline:none}\n  button.act{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}\n  .busy{color:#9aa0ab;font-size:13px;min-height:16px}\n</style>\n<body>\n<div class=\"top\"><h1>🗺️ AI 文字冒险</h1><span class=\"tag\" id=\"core\">核心模型加载中…</span></div>\n<div id=\"story\"><div class=\"dm\">准备进入冒险世界…</div></div>\n<div class=\"busy\" id=\"busy\"></div>\n<div id=\"choices\"></div>\n<div class=\"bar\">\n  <input id=\"inp\" placeholder=\"自己做决定，或点上方选项…\" autocomplete=\"off\">\n  <button class=\"act\" id=\"send\">出发</button>\n  <button class=\"act\" id=\"new\">新游戏</button>\n</div>\n<script src=\"/core.js\"><\/script>\n<script>\nconst story=document.getElementById('story'),choices=document.getElementById('choices'),inp=document.getElementById('inp'),busy=document.getElementById('busy');\nlet advId='';\nasync function status(){\n  try{const r=await fetch(SB.to('/status'));const d=await r.json();const c=d.core_model;\n    document.getElementById('core').textContent=c?('🚀 '+c.name):'核心模型待定';}catch(e){document.getElementById('core').textContent='核心模型待定';}\n}\nfunction addMe(t){const d=document.createElement('div');d.className='me';d.textContent='🧑 你：'+t;story.appendChild(d);story.scrollTop=story.scrollHeight;}\nfunction addDm(t){const d=document.createElement('div');d.className='dm';d.textContent=t;story.appendChild(d);story.scrollTop=story.scrollHeight;}\nfunction renderChoices(text){\n  choices.innerHTML='';\n  // 兼容“选项：A. …”与“A. …”两种写法，且支持选项挤在同一行或分行\n  const cleaned=(text||'').replace(/选项[:：]?\\s*/g,'');\n  const re=/([A-Ca-c])[.．、)]\\s*([\\s\\S]*?)(?=\\s+[A-Ca-c][.．、)]\\s*|$)/g;\n  let m,found=false;\n  while((m=re.exec(cleaned))!==null){\n    const letter=m[1].toUpperCase();\n    const desc=m[2].replace(/\\s+$/,'').trim();\n    if(desc){\n      found=true;\n      const b=document.createElement('button');b.className='ch';\n      b.textContent=letter+'. '+desc;b.onclick=()=>choose(desc);\n      choices.appendChild(b);\n    }\n  }\n  return found;\n}\nasync function step(action){\n  // 首次进入或“新游戏”时 action 为空且 advId 为空 → 直接开局（后端会用“开始游戏”起幕）\n  // 仅在已有进行中的游戏且未提供行动时才跳过，避免空轮\n  if(!action && advId) return;\n  if(!advId) story.innerHTML='';          // 新开局：清掉初始占位文案\n  busy.textContent='AI 正在编织剧情…';\n  try{\n    const r=await fetch(SB.to('/api/ai_adventure'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adv_id:advId,action:action||''})});\n    if(!r.ok) throw new Error('HTTP '+r.status);\n    const d=await r.json();\n    if(!d || !d.ok) throw new Error((d&&d.msg)||'返回异常');\n    advId=d.adv_id;\n    if(action)addMe(action);\n    addDm(d.text);\n    const ok=renderChoices(d.text);\n    if(!ok){ // 模型没给选项时给“继续”兜底，游戏永不卡死\n      choices.innerHTML='';\n      const b=document.createElement('button');b.className='ch';\n      b.textContent='继续探索 ▶';b.onclick=()=>choose('继续探索');\n      choices.appendChild(b);\n    }\n  }catch(e){\n    addDm('⚠️ 剧情生成失败了（'+(e.message||e)+'），点“出发”或下方按钮重试。');\n    busy.textContent='出错了，点“出发”重试';\n  }\n  busy.textContent='';inp.value='';inp.focus();\n}\nfunction choose(t){choices.innerHTML='';step(t);}\ndocument.getElementById('send').onclick=()=>{const v=inp.value.trim();if(v)step(v);};\ninp.addEventListener('keydown',e=>{if(e.key==='Enter'){const v=inp.value.trim();if(v)step(v);}});\ndocument.getElementById('new').onclick=()=>{advId='';story.innerHTML='';choices.innerHTML='';step('');};\nstatus();step('');\n<\/script>\n\n\n<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->\n<style>\n#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;\n  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);\n  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,\"PingFang SC\",sans-serif;\n  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);\n  -webkit-tap-highlight-color:transparent}\n#zmGameBack.show{display:inline-flex}\n#zmGameBack:active{transform:scale(.95)}\n</style>\n<a id=\"zmGameBack\" href=\"https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU\" title=\"返回芝麻锤\">‹ 返回</a>\n<script>\n(function(){\n  try{\n    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）\n    var b=document.getElementById('zmGameBack'); if(!b) return;\n    var sc=new URLSearchParams(location.search).get('sharecode');\n    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);\n    b.classList.add('show');\n    b.addEventListener('click',function(e){\n      // 有历史记录则优先回退，避免又开一个新页\n      if(history.length>1){ e.preventDefault(); history.back(); }\n    });\n  }catch(_){}\n})();\n<\/script>\n\n"};
+</script>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">🧩 芝麻锤 · AI 游戏框架<small>让 AI 住进原版游戏里，用中文控制它内部的东西</small></div>
+    <div class="ok"><span class="dot"></span><span id="state">正在连接…</span></div>
+    <button class="install" id="installBtn" hidden>装到手机桌面</button>
+  </div>
+
+  <div class="nav" id="nav">
+    <button data-v="game" class="on">🎮 游戏</button>
+    <button data-v="ai">🗣️ AI 指挥</button>
+    <button data-v="mods">🧩 模组</button>
+    <button data-v="load">📥 装载游戏</button>
+  </div>
+
+  <!-- ① 游戏视图：原版游戏本体 + 贴着它的 AI 指挥条（同环境同屏） -->
+  <section class="view on" id="v-game">
+    <div class="card">
+      <div class="hostbar">
+        <span class="pill">当前原版游戏：<b id="gameName">装载中…</b></span>
+        <span class="pill" id="envPill">同环境直连</span>
+        <span class="pill" id="modPill">模组 0 个</span>
+      </div>
+      <iframe id="hostFrame" title="原版游戏画面" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+
+      <div class="aibar">
+        <div class="reply" id="reply">我是芝麻，用中文说一句，我就去改游戏里面的东西。</div>
+        <div class="row">
+          <input id="aiText" type="text" placeholder="例：下一场雨 / 放一群羊" autocomplete="off" />
+          <button class="send" id="sendBtn">指挥</button>
+        </div>
+        <div class="quick" id="quick"></div>
+        <button class="cloud" id="cloudBtn" hidden>这句没听懂？让云上芝麻想一想 →</button>
+      </div>
+    </div>
+    <div class="hint">💡 游戏本体一行没改：AI 通过框架直接读写它内部的天气、生物、部落等对象。想去改游戏、开关模组，用上面的椭圆按钮切过去。</div>
+  </section>
+
+  <!-- ② AI 指挥视图：完整控制台 + 实时内部状态 + 对象浏览器 -->
+  <section class="view" id="v-ai">
+    <div class="card">
+      <h2>🗣️ 用中文指挥游戏</h2>
+      <p class="desc">这里和游戏画面是同一个环境。下面这些数值是<b>刚刚从原版游戏内部读出来的</b>，不是仿造的界面。</p>
+      <div class="reply" id="reply2">说句话试试。</div>
+      <div class="row" style="margin-top:8px">
+        <input id="aiText2" type="text" placeholder="例：下雨，然后放一群羊" autocomplete="off" />
+        <button class="send" id="sendBtn2">指挥</button>
+      </div>
+      <div class="quick" id="quick2"></div>
+      <button class="cloud" id="cloudBtn2" hidden>这句没听懂？让云上芝麻想一想 →</button>
+    </div>
+    <div class="card">
+      <h3>🔍 游戏内部实时状态</h3>
+      <div class="statebox" id="stateBox">读取中…</div>
+      <div class="hint" style="margin-top:8px">每 2 秒直接从游戏环境刷新一次。</div>
+    </div>
+    <div class="card">
+      <h3>🧬 游戏里面的东西（内部对象）</h3>
+      <p class="desc">框架自动找出原版游戏自己新增的全局对象。点一行就能读出它的值——这就是 AI 能控制它们的原因。</p>
+      <div id="objList"><div class="hint">装载游戏后自动列出。</div></div>
+    </div>
+  </section>
+
+  <!-- ③ 模组视图 -->
+  <section class="view" id="v-mods">
+    <div class="card">
+      <h2>🧩 模组</h2>
+      <p class="desc">这些能力都是<b>外挂到框架上</b>的，游戏本体没有它们。关掉一个模组，AI 立刻就听不懂它那批指令；打开就回来。已整合 <b id="modCount2">0</b> 个。</p>
+      <div id="modList"></div>
+    </div>
+    <div class="card">
+      <details>
+        <summary style="font-size:16px;font-weight:800;cursor:pointer">➕ 自己加一个模组 <span class="hint" style="font-weight:600">（可不用管 · 点开才显示）</span></summary>
+        <p class="desc" style="margin-top:10px">框架支持随时加载新模组。下面这段是模板，改一改再点「加载」即可；<b>已经整合好的 8 个模组够用了，这里可以完全不用看</b>。</p>
+        <textarea id="modCode"></textarea>
+        <button class="gbtn" id="loadModBtn">加载这个模组</button>
+        <div class="hint" id="modMsg" style="margin-top:10px"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ④ 装载原版游戏 -->
+  <section class="view" id="v-load">
+    <div class="card">
+      <h2>📥 装载一个原版游戏</h2>
+      <p class="desc">框架不挑游戏：点下面任意一个就把它<b>原封不动</b>装进来，AI 随即住进去。标着「开放内部接口」的能被深度控制，其余的通过键盘/触摸/界面元素控制。</p>
+      <div id="gameList"></div>
+    </div>
+    <div class="card">
+      <h3>🌐 用网址装载</h3>
+      <p class="desc">粘贴一个网页游戏地址。不同源的网址 AI 只能做界面级控制（浏览器安全限制，框架会如实告诉你）。</p>
+      <div class="row">
+        <input id="gameUrl" type="text" placeholder="https://…" autocomplete="off" />
+        <button class="send" id="loadUrlBtn">装载</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>📄 上传你自己的游戏文件</h3>
+      <p class="desc">选一个单文件 HTML 游戏，框架直接在本地装载，不上传、不外传。</p>
+      <input id="gameFile" type="file" accept=".html,.htm,text/html" style="height:auto;padding:10px;border-radius:14px;width:100%" />
+    </div>
+    <div class="card">
+      <h3>📱 把它当成 APP 用</h3>
+      <p class="desc">这一页本身就是一个可安装的手机应用。点右上角「装到手机桌面」，之后全屏打开、断网也能用，和装了个 App 一样。</p>
+      <button class="gbtn" id="installBtn2">装到手机桌面</button>
+    </div>
+  </section>
+
+  <div class="foot">不用注册 · 不用登录 · 不用懂英文<br />框架负责把 AI 和原版游戏放在同一个环境里，剩下的交给我</div>
+  <a class="back" href="https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU">← 回芝麻锤首页</a>
+</div>
+
+<script>/* 内联框架组件: gamehost.js */
+/* 芝麻锤 · AI 游戏宿主框架 / gamehost.js — 宿主运行时
+ * ------------------------------------------------------------------
+ * 目标：让「原版游戏」和 AI 待在同一个运行环境里。
+ *   · 同源装载：游戏跑在本 APP 内，框架直接拿到 contentWindow 里「同一个对象引用」；
+ *   · 反射：自动发现游戏自己新增的全局对象（就是「游戏里面的东西」）；
+ *   · 读写：read / write / call / evalInGame 直接操作游戏内部；
+ *   · 注入：inject() 往游戏自己的环境里装同源脚本（模组整合进游戏环境的通道）；
+ *   · 输入：press / tap / click 派发真实键盘与触摸事件；
+ *   · 循环：拦截 requestAnimationFrame 实现暂停/恢复；
+ *   · 分派：invoke() 是模组与 AI 控制游戏的统一入口，游戏本体源码一行不改。
+ * 与旧版跨 iframe 的 postMessage 消息桥的本质区别：这里不做消息传递，
+ * AI 拿到的是游戏 window 里那个对象本身。
+ */
+(function (g) {
+  'use strict';
+
+  var frame = null, win = null, doc = null, baseSet = null;
+  var cur = { name: '（还没装载游戏）', url: '', mode: 'none', sdk: false, cross: false };
+  var L = {}, snaps = {}, rawRAF = null, lastLoop = null;
+
+  function on(e, f) { (L[e] = L[e] || []).push(f); return function () { L[e] = (L[e] || []).filter(function (x) { return x !== f; }); }; }
+  function emit(e, d) { (L[e] || []).forEach(function (f) { try { f(d); } catch (x) {} }); }
+
+  /* 建一个「干净 window」作基准，差集即为原版游戏自己新增的全局对象 */
+  function baseline() {
+    if (baseSet) return baseSet;
+    var f = document.createElement('iframe');
+    f.style.cssText = 'display:none;width:0;height:0;border:0';
+    try {
+      document.body.appendChild(f);
+      baseSet = new Set(Object.getOwnPropertyNames(f.contentWindow));
+      f.remove();
+    } catch (e) { baseSet = new Set(); }
+    return baseSet;
+  }
+
+  function globals() {
+    if (!win || cur.cross) return [];
+    var b = baseline(), out = [];
+    try {
+      Object.getOwnPropertyNames(win).forEach(function (k) {
+        if (b.has(k)) return;
+        if (/^(on[a-z]+|webkit[A-Z]|chrome|moz[A-Z])/i.test(k)) return;
+        var v; try { v = win[k]; } catch (e) { return; }
+        var t = typeof v;
+        if (t === 'function') out.push({ path: k, type: '函数' });
+        else if (v && t === 'object') {
+          var ks = []; try { ks = Object.keys(v).slice(0, 6); } catch (e) {}
+          out.push({ path: k, type: '对象', keys: ks });
+        } else if (t !== 'undefined') out.push({ path: k, type: t, value: String(v).slice(0, 48) });
+      });
+    } catch (e) {}
+    return out.slice(0, 36);
+  }
+
+  /* ---- 直接读写游戏内部对象 ---- */
+  function read(p) {
+    if (!win) return undefined;
+    try { return String(p).split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, win); }
+    catch (e) { return undefined; }
+  }
+  function write(p, v) {
+    if (!win) return false;
+    try {
+      var a = String(p).split('.'), o = win;
+      for (var i = 0; i < a.length - 1; i++) { if (o[a[i]] == null) o[a[i]] = {}; o = o[a[i]]; }
+      o[a[a.length - 1]] = v; return true;
+    } catch (e) { return false; }
+  }
+  function call(p, args) {
+    var f = read(p);
+    if (typeof f !== 'function') throw new Error('游戏里没有这个方法：' + p);
+    var parts = String(p).split('.'); parts.pop();
+    var owner = parts.length ? read(parts.join('.')) : win;
+    return f.apply(owner || win, args || []);
+  }
+
+  /* ---- 在「游戏自己的环境」执行代码 / 注入同源脚本 ---- */
+  function evalInGame(code) {
+    if (!win || cur.cross) return { supported: false, reason: '跨域游戏进不去它的环境' };
+    try { return { supported: true, value: win.eval(code) }; }
+    catch (e) { return { supported: false, reason: e.message }; }
+  }
+  function inject(src) {
+    if (!doc || cur.cross) return false;
+    try {
+      var old = doc.querySelector('script[data-zm-mod="' + src + '"]');
+      if (old) return true;
+      var s = doc.createElement('script');
+      s.src = src;                       // 外链同源脚本，兼容生成游戏 CSP 的 script-src 'self'
+      s.setAttribute('data-zm-mod', src);
+      (doc.body || doc.documentElement).appendChild(s);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---- 派发真实输入事件到原版游戏（任何游戏都可用的通用能力） ---- */
+  function press(key, code) {
+    if (!win || cur.cross) return false;
+    try {
+      var K = win.KeyboardEvent, init = { key: key, code: code || key, bubbles: true, cancelable: true };
+      var t = doc.activeElement || doc.body;
+      t.dispatchEvent(new K('keydown', init));
+      t.dispatchEvent(new K('keyup', init));
+      return true;
+    } catch (e) { return false; }
+  }
+  function click(sel) {
+    if (!doc || cur.cross) return false;
+    try { var el = doc.querySelector(sel); if (!el) return false; el.click(); return true; }
+    catch (e) { return false; }
+  }
+  function tap(x, y) {
+    if (!doc || cur.cross) return false;
+    try {
+      var el = doc.elementFromPoint(x, y) || doc.body;
+      if (win.TouchEvent) {
+        var t = new win.Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+        el.dispatchEvent(new win.TouchEvent('touchstart', { touches: [t], targetTouches: [t], changedTouches: [t], bubbles: true, cancelable: true }));
+        el.dispatchEvent(new win.TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [t], bubbles: true, cancelable: true }));
+      } else {
+        var o = { bubbles: true, cancelable: true, clientX: x, clientY: y };
+        el.dispatchEvent(new win.MouseEvent('mousedown', o));
+        el.dispatchEvent(new win.MouseEvent('mouseup', o));
+        el.dispatchEvent(new win.MouseEvent('click', o));
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function detect() {
+    if (!win) return { mode: 'none', sdk: false, cross: false };
+    var cross = false;
+    try { var x = win.document; } catch (e) { cross = true; }
+    if (cross) return { mode: 'cross', sdk: false, cross: true };
+    try {
+      if (win.ZM && typeof win.ZM.state === 'function' && typeof win.ZM.exec === 'function')
+        return { mode: 'sdk', sdk: true, cross: false };
+    } catch (e) {}
+    return { mode: 'reflect', sdk: false, cross: false };
+  }
+
+  /* 从「已经装载好的」iframe 建立适配器（上传的 srcdoc 游戏走这条） */
+  function attach(iframe, url, meta) {
+    frame = iframe; win = iframe.contentWindow; doc = iframe.contentDocument;
+    var d = detect();
+    cur = {
+      name: (meta && meta.name) || (d.cross ? '外部网址的游戏' : (doc.title || '原版游戏')),
+      url: url || '', mode: d.mode, sdk: d.sdk, cross: d.cross
+    };
+    emit('mounted', info()); return info();
+  }
+  function reset() { win = null; doc = null; rawRAF = null; lastLoop = null; }
+  function adopt(iframe, meta) {
+    reset();
+    try { return Promise.resolve(attach(iframe, '', meta)); }
+    catch (e) { return Promise.reject(e); }
+  }
+  function mount(iframe, url, meta) {
+    frame = iframe; reset();
+    return new Promise(function (res, rej) {
+      var once = false;
+      iframe.onload = function () {
+        if (once) return; once = true;
+        try { res(attach(iframe, url, meta)); } catch (e) { rej(e); }
+      };
+      iframe.onerror = function () { rej(new Error('装载失败')); };
+      try {
+        iframe.removeAttribute('srcdoc');   // 从上传游戏切回站内游戏时必须清掉
+        iframe.src = url;
+      } catch (e) { rej(e); }
+    });
+  }
+
+  /* ---- 统一动作分派：AI / 模组只面对这一层，不碰游戏源码 ---- */
+  var SDK = { weather: 1, meteor: 1, spawn: 1, war: 1, heal: 1, reset: 1 };
+  function invoke(name, opt) {
+    opt = opt || {};
+    if (cur.cross) return { supported: false, reason: '这个网址的游戏与框架不同源，AI 只能做界面级控制' };
+    if (name === 'cmd') {                              // 调用游戏自己暴露的指令入口
+      if (!cur.sdk || !opt.text) return { supported: false, reason: '当前游戏没有开放指令接口' };
+      try { win.ZM.cmd(opt.text); return { supported: true, state: win.ZM.state() }; }
+      catch (e) { return { supported: false, reason: e.message }; }
+    }
+    if (cur.sdk && SDK[name]) {
+      try { return { supported: true, state: win.ZM.exec(name, opt) }; }
+      catch (e) { return { supported: false, reason: e.message }; }
+    }
+    if (name === 'pause' || name === 'resume' || name === 'speed') return time(name, opt);
+    if (name === 'press') return { supported: press(opt.key, opt.code) };
+    if (name === 'click') return { supported: click(opt.sel) };
+    if (name === 'tap') return { supported: tap(opt.x, opt.y) };
+    if (name === 'write') return { supported: write(opt.path, opt.value) };
+    if (name === 'call') { try { return { supported: true, value: call(opt.path, opt.args) }; } catch (e) { return { supported: false, reason: e.message }; } }
+    if (name === 'eval') return evalInGame(opt.code);
+    return { supported: false, reason: '当前装载的原版游戏没有「' + name + '」这个内部接口' };
+  }
+
+  function time(name, opt) {
+    if (!win || cur.cross) return { supported: false, reason: '进不去游戏环境' };
+    if (cur.sdk) {
+      var t = name === 'pause' ? '暂停' : name === 'resume' ? '继续' : ((opt.n || 1) > 1 ? '时间加速' : '恢复正常速度');
+      try { win.ZM.cmd(t); return { supported: true, state: win.ZM.state() }; } catch (e) {}
+    }
+    try {                                            // 通用兜底：拦截游戏帧循环
+      if (!rawRAF) { rawRAF = win.requestAnimationFrame.bind(win); win.requestAnimationFrame = function (cb) { lastLoop = cb; return rawRAF(cb); }; }
+      if (name === 'pause') win.requestAnimationFrame = function () { return 0; };
+      else { win.requestAnimationFrame = function (cb) { lastLoop = cb; return rawRAF(cb); }; if (lastLoop) rawRAF(lastLoop); }
+      return { supported: true, note: '通过拦截游戏帧循环实现' };
+    } catch (e) { return { supported: false, reason: e.message }; }
+  }
+
+  function state() {
+    if (cur.cross) return { mode: 'cross', note: '跨域游戏，读不到内部对象' };
+    if (cur.sdk) { try { return win.ZM.state(); } catch (e) {} }
+    if (!doc) return {};
+    return { mode: 'reflect', 页面: doc.title, 按钮: doc.querySelectorAll('button').length,
+      画布: doc.querySelectorAll('canvas').length, 输入框: doc.querySelectorAll('input').length,
+      文字: (doc.body ? doc.body.innerText : '').replace(/\s+/g, ' ').slice(0, 120) };
+  }
+  function inspect() {
+    return { mode: cur.mode, sdk: cur.sdk, cross: cur.cross, objects: globals(),
+      dom: doc ? { 按钮: doc.querySelectorAll('button').length, 画布: doc.querySelectorAll('canvas').length } : null };
+  }
+  function info() { return Object.assign({}, cur, { objects: globals().length }); }
+  function snapshot(k) { var s = state(); snaps[k || '默认'] = { t: Date.now(), s: s }; return s; }
+  function restore(k) { return snaps[k || '默认'] || null; }
+  function listSnaps() { return Object.keys(snaps); }
+
+  g.GameHost = {
+    mount: mount, adopt: adopt, on: on, info: info, state: state, inspect: inspect,
+    read: read, write: write, call: call, evalInGame: evalInGame, inject: inject,
+    press: press, click: click, tap: tap, invoke: invoke, globals: globals,
+    snapshot: snapshot, restore: restore, listSnaps: listSnaps,
+    get win() { return win; }, get doc() { return doc; }
+  };
+})(window);
+
+</script>
+<script>/* 内联框架组件: modloader.js */
+/* 芝麻锤 · AI 游戏宿主框架 / modloader.js — 模组加载器
+ * ------------------------------------------------------------------
+ * 模组是「外挂到框架上的能力包」，不是写死在游戏里的代码：
+ *   · register 注册（可覆盖升级）/ enable / disable / 卸载
+ *   · 每个模组声明 actions（中文指令 → 调用 GameHost.invoke）
+ *   · 可声明 normalize()，扩展 AI 的中文口语理解
+ *   · 可声明 install(host)，在游戏环境里注入脚本、hook 循环
+ *   · actionTable() 汇总「所有已启用模组」的动作，AI 只面对这一张表
+ * 关掉一个模组，AI 立刻就听不懂它那批指令 —— 这就是框架，而不是一个写死的游戏。
+ */
+(function (g) {
+  'use strict';
+  var mods = {}, order = [], L = {};
+  function emit(e, d) { (L[e] || []).forEach(function (f) { try { f(d); } catch (x) {} }); }
+  function on(e, f) { (L[e] = L[e] || []).push(f); }
+
+  function register(m) {
+    if (!m || !m.id) throw new Error('模组必须有一个 id');
+    if (mods[m.id]) { try { disable(m.id); } catch (e) {} }
+    m = Object.assign({ enabled: false, actions: {}, builtin: false, needs: 'any', autoload: true }, m);
+    mods[m.id] = m;
+    if (order.indexOf(m.id) < 0) order.push(m.id);
+    if (m.autoload) enable(m.id);
+    emit('change', list());
+    return m;
+  }
+  function enable(id) {
+    var m = mods[id];
+    if (!m || m.enabled) return false;
+    try {
+      if (m.install) m.install(g.GameHost);
+      if (m.onEnable) m.onEnable(g.GameHost);
+      m.enabled = true; m.error = null;
+      emit('change', list()); return true;
+    } catch (e) { m.error = e.message; return false; }
+  }
+  function disable(id) {
+    var m = mods[id];
+    if (!m || !m.enabled) return false;
+    try { if (m.onDisable) m.onDisable(g.GameHost); } catch (e) {}
+    m.enabled = false; emit('change', list()); return true;
+  }
+  function unregister(id) {
+    if (!mods[id]) return false;
+    try { disable(id); } catch (e) {}
+    delete mods[id]; order = order.filter(function (x) { return x !== id; });
+    emit('change', list()); return true;
+  }
+  function get(id) { return mods[id]; }
+  function list() {
+    return order.map(function (id) {
+      var m = mods[id];
+      return { id: m.id, name: m.name, icon: m.icon, desc: m.desc, enabled: m.enabled,
+        builtin: m.builtin, needs: m.needs, error: m.error,
+        hints: Object.keys(m.actions || {}).map(function (k) { return m.actions[k].hint || k; }) };
+    });
+  }
+  function actionTable() {
+    var t = {};
+    order.forEach(function (id) {
+      var m = mods[id];
+      if (!m.enabled || !m.actions) return;
+      Object.keys(m.actions).forEach(function (k) { t[id + '.' + k] = m.actions[k]; });
+    });
+    return t;
+  }
+  function normalizers() {
+    var a = [];
+    order.forEach(function (id) { var m = mods[id]; if (m.enabled && typeof m.normalize === 'function') a.push(m.normalize); });
+    return a;
+  }
+  function hints() {
+    var h = [];
+    order.forEach(function (id) {
+      var m = mods[id]; if (!m.enabled) return;
+      Object.keys(m.actions || {}).forEach(function (k) {
+        var x = m.actions[k].hint;
+        if (x && h.indexOf(x) < 0 && h.length < 16) h.push(x);
+      });
+    });
+    return h;
+  }
+  g.ModLoader = {
+    register: register, enable: enable, disable: disable, unregister: unregister,
+    get: get, list: list, actionTable: actionTable, normalizers: normalizers,
+    hints: hints, on: on, count: function () { return order.length; }
+  };
+})(window);
+
+</script>
+<script>/* 内联框架组件: mods.js */
+/* 芝麻锤 · AI 游戏宿主框架 / mods.js — 已整合进框架的模组
+ * ------------------------------------------------------------------
+ * 这 8 个模组都是「外挂」：游戏本体源码一行没动，能力全部由这里注册。
+ * 每个动作通过 GameHost.invoke() 落到原版游戏内部；
+ * needs:'sdk' 的模组需要原版游戏开放内部接口，需要反射兜底的会如实反馈。
+ * 用户还可以在 APP 的「模组」页粘贴一段 JS 自己加模组。
+ */
+(function (g) {
+  'use strict';
+  var M = g.ModLoader;
+
+  /* 动作工厂：hint=中文指令，kw=匹配规则，name=统一动作名，opt=参数，reply=中文回话 */
+  function A(hint, kw, name, opt, reply) {
+    return {
+      hint: hint, kw: kw, group: name + '#' + hint,
+      run: function (host, ctx) {
+        var o = Object.assign({}, opt || {});
+        if (o.n == null) o.n = ctx.num;
+        o.text = ctx.text;
+        return host.invoke(name, o);
+      },
+      reply: reply
+    };
+  }
+  function stateText(host) {
+    var s = host.state();
+    if (s && typeof s.pop === 'number') {
+      return '世界里现在 ' + s.pop + ' 位村民、' + s.sheep + ' 只羊、' + s.wolf + ' 只狼、' +
+        s.houses + ' 间房，天气' + s.weatherCn + '，' + (s.war ? '部落正在交战 ⚔️' : '大家相安无事 🕊️') + '。';
+    }
+    if (s && s.mode === 'cross') return '这个网址的游戏和框架不同源，我只能读到界面，读不到它内部的对象。';
+    return '这个原版游戏里：' + (s['页面'] || '未命名') + '，' + (s['按钮'] || 0) +
+      ' 个按钮、' + (s['画布'] || 0) + ' 块画布。';
+  }
+
+  /* ① 时间控制 —— 通用，任何原版游戏都能用 */
+  M.register({
+    id: 'time', name: '时间控制', icon: '⏱️', builtin: true, needs: 'any',
+    desc: '暂停、继续、加速、减速。开放内部接口的游戏用原生时间轴，其它游戏用拦截帧循环。',
+    actions: {
+      pause: A('暂停', /暂停|停下|别动|停一停|定住|歇一会|先停/, 'pause', {}, '把时间停住了 ⏸'),
+      resume: A('继续', /继续|动起来|取消暂停|走起来|恢复运行/, 'resume', {}, '世界又动起来了 ▶'),
+      fast: A('时间加速', /加速|快进|快一点|三倍|时间快|变快/, 'speed', { n: 3 }, '时间调到 3 倍速 ⏩'),
+      slow: A('恢复正常速度', /恢复正常速度|减速|慢一点|慢点|正常速度/, 'speed', { n: 1 }, '恢复正常速度')
+    }
+  });
+
+  /* ② 天气与灾害 —— 需要原版游戏开放内部接口 */
+  M.register({
+    id: 'weather', name: '天气与灾害', icon: '🌦️', builtin: true, needs: 'sdk',
+    desc: '下雨、天晴、下雪、雷暴，以及陨石、闪电、洪水、龙卷风、火山、治愈。直接改游戏里的天气与灾害对象。',
+    actions: {
+      rain: A('下一场雨', /下雨|降雨|来场雨|下场雨|一场雨|下点雨|来点雨|雨水|淋雨|下起雨|要下雨|给下点雨/, 'weather', { v: 'rain' }, '下起雨来了 🌧️'),
+      sun: A('天晴吧', /天晴|出太阳|放晴|晴天|别下了|雨停|停雨/, 'weather', { v: 'sun' }, '云散了，出太阳 ☀️'),
+      snow: A('下雪', /下雪|飘雪|雪天/, 'weather', { v: 'snow' }, '飘起雪来了 ❄️'),
+      storm: A('来场雷暴', /雷暴|雷雨天|暴风雨|暴雨|打雷/, 'weather', { v: 'storm' }, '雷暴来了 ⛈️'),
+      meteor: A('扔个陨石', /陨石|流星|天外飞石|砸下来/, 'meteor', { r: 6 }, '砸下 1 颗陨石 ☄️'),
+      bolt: A('劈一道闪电', /闪电|雷击|劈一道/, 'cmd', {}, '劈下一道闪电 ⚡'),
+      flood: A('发洪水', /洪水|发大水|水灾/, 'cmd', {}, '洪水漫上来了 🌊'),
+      tornado: A('来个龙卷风', /龙卷风|旋风/, 'cmd', {}, '龙卷风卷起来了 🌪️'),
+      volcano: A('火山爆发', /火山|岩浆喷/, 'cmd', {}, '火山喷发了 🌋'),
+      heal: A('治愈所有人', /治愈|治好|恢复生机|灭火|把火灭了/, 'heal', {}, '大家都治好了，火也灭了 💚')
+    }
+  });
+
+  /* ③ 万物生成 */
+  M.register({
+    id: 'spawn', name: '万物生成', icon: '🐑', builtin: true, needs: 'sdk',
+    desc: '往世界里放村民、羊、狼、房子，或种森林、造山、挖水、铺草地。数量支持中文数字。',
+    actions: {
+      sheep: A('放一群羊', /羊/, 'spawn', { type: 'sheep' }, '放进一群羊 🐑'),
+      villager: A('来二十位村民', /村民|来点人|加人|人口|居民/, 'spawn', { type: 'villager' }, '新来了一批村民 👨‍🌾'),
+      wolf: A('放几只狼', /狼/, 'spawn', { type: 'wolf' }, '放进几只狼 🐺'),
+      house: A('盖房子', /房子|盖房|房屋|建房子|盖几间/, 'spawn', { type: 'house' }, '盖起了新房子 🏠'),
+      forest: A('种一片森林', /森林|种树|树林|树木/, 'spawn', { type: 'forest' }, '长出一片森林 🌲'),
+      hill: A('造山', /造山|堆山|来座山|山脉|山丘/, 'spawn', { type: 'hill' }, '隆起一片山 ⛰️'),
+      water: A('挖水', /挖水|造湖|开河|水域|一片水|湖泊/, 'spawn', { type: 'water' }, '挖出一片水域 💧'),
+      grass: A('铺草地', /草地|草坪|绿地|平地/, 'spawn', { type: 'grass' }, '铺上青草地 🌿')
+    }
+  });
+
+  /* ④ 部落外交 */
+  M.register({
+    id: 'diplomacy', name: '部落外交', icon: '⚔️', builtin: true, needs: 'sdk',
+    desc: '让部落开战、恢复和平、发瘟疫，或者把整个世界推倒重来。',
+    actions: {
+      war: A('让部落开战', /开战|打仗|战争|打起来|开打/, 'war', { v: true }, '部落开战了 ⚔️'),
+      peace: A('让大家和平', /和平|停战|别打了|和好/, 'war', { v: false }, '大家和好了 🕊️'),
+      plague: A('发瘟疫', /瘟疫|瘟病|传染病/, 'cmd', {}, '瘟疫蔓延开了 🦠'),
+      reset: A('换个新世界', /换个新世界|新世界|重置世界|重造|再造一个|重新开始世界/, 'reset', {}, '换了一块新大陆 🌍')
+    }
+  });
+
+  /* ⑤ 输入模拟 —— 通用，任何原版游戏都能用（含 2048 / 贪吃蛇等经典游戏） */
+  M.register({
+    id: 'input', name: '输入模拟', icon: '👆', builtin: true, needs: 'any',
+    desc: '把中文变成游戏真正收得到的键盘/触摸事件：上下左右、点一下、开始、再来一局。不挑游戏。',
+    actions: {
+      up: { hint: '往上', kw: /往上|向上|上滑|按上|朝上|↑/, group: 'press#up',
+        run: function (h) { return h.invoke('press', { key: 'ArrowUp', code: 'ArrowUp' }); }, reply: '往上 ↑' },
+      down: { hint: '往下', kw: /往下|向下|下滑|按下|朝下|↓/, group: 'press#down',
+        run: function (h) { return h.invoke('press', { key: 'ArrowDown', code: 'ArrowDown' }); }, reply: '往下 ↓' },
+      left: { hint: '往左', kw: /往左|向左|左滑|按左|朝左|←/, group: 'press#left',
+        run: function (h) { return h.invoke('press', { key: 'ArrowLeft', code: 'ArrowLeft' }); }, reply: '往左 ←' },
+      right: { hint: '往右', kw: /往右|向右|右滑|按右|朝右|→/, group: 'press#right',
+        run: function (h) { return h.invoke('press', { key: 'ArrowRight', code: 'ArrowRight' }); }, reply: '往右 →' },
+      tap: { hint: '点一下', kw: /点一下|点屏幕|轻点|戳一下/, group: 'tap',
+        run: function (h) {
+          var c = h.doc && h.doc.querySelector('canvas');
+          if (c) { var r = c.getBoundingClientRect(); return h.invoke('tap', { x: r.width / 2, y: r.height / 2 }); }
+          return h.invoke('click', { sel: 'button' });
+        }, reply: '在画面中间点了一下 👆' },
+      start: { hint: '开始游戏', kw: /开始游戏|开局|开一局|点开始|玩起来/, group: 'start',
+        run: function (h) {
+          var r = h.invoke('click', { sel: 'button' });
+          return r.supported ? r : h.invoke('cmd', { text: '开始游戏' });
+        }, reply: '帮你开了局 ✨' },
+      again: { hint: '再来一局', kw: /再来一局|重新开局|重玩|再玩一次/, group: 'again',
+        run: function (h) {
+          var bs = h.doc ? h.doc.querySelectorAll('button') : [];
+          for (var i = 0; i < bs.length; i++) if (/重|再|新/.test(bs[i].textContent)) { bs[i].click(); return { supported: true }; }
+          return h.invoke('cmd', { text: '重新开始' });
+        }, reply: '重新来一局 🔄' }
+    }
+  });
+
+  /* ⑥ 存档快照 —— 通用 */
+  M.register({
+    id: 'snapshot', name: '存档快照', icon: '💾', builtin: true, needs: 'any',
+    desc: '把游戏当前内部状态存下来、读回来、列出来。原版游戏不用配合。',
+    actions: {
+      save: { hint: '存个档', kw: /存个档|存档|保存一下|记一下|存一下/, group: 'snap#save',
+        run: function (h) { h.snapshot('默认'); return { supported: true }; },
+        reply: function (h) { var s = h.state(); return '存好了 💾' + (typeof s.pop === 'number' ? ' 当时 ' + s.pop + ' 人 · ' + s.sheep + ' 羊' : ''); } },
+      load: { hint: '读档', kw: /读档|恢复存档|载入存档|回到刚才/, group: 'snap#load',
+        run: function (h) { return h.restore('默认') ? { supported: true } : { supported: false, reason: '还没有存过档' }; },
+        reply: function (h) { var x = h.restore('默认'); return x ? '读回刚才那份存档了 📂' : '还没有存档'; } },
+      list: { hint: '看看存档', kw: /有哪些存档|看看存档|存档列表/, group: 'snap#list',
+        run: function () { return { supported: true }; },
+        reply: function (h) { var a = h.listSnaps(); return a.length ? '现在有 ' + a.length + ' 份存档：' + a.join('、') : '还没有存过档'; } }
+    }
+  });
+
+  /* ⑦ 世界检视 —— 通用，直接读游戏内部对象 */
+  M.register({
+    id: 'inspect', name: '世界检视', icon: '🔍', builtin: true, needs: 'any',
+    desc: '读游戏内部实时状态、列出游戏自己新增的全局对象（就是「游戏里面的东西」）、告诉我你能听懂哪些话。',
+    actions: {
+      status: { hint: '现在怎么样', kw: /现在怎么样|现在啥样|啥情况|报告|状态|统计|多少人|多少羊|看看世界/, group: 'insp#status',
+        run: function () { return { supported: true }; }, reply: stateText },
+      objects: { hint: '看看内部对象', kw: /内部对象|有什么东西|游戏里有什么|对象列表|里面有什么/, group: 'insp#objects',
+        run: function () { return { supported: true }; },
+        reply: function (h) {
+          var a = h.inspect().objects || [];
+          return a.length ? '我从这个原版游戏里看到 ' + a.length + ' 个内部对象：' + a.slice(0, 6).map(function (x) { return x.path + '(' + x.type + ')'; }).join('、') + '。AI 和它们在一个环境里。'
+            : '这个游戏没有暴露额外的全局对象，我通过界面元素来控制它。';
+        } },
+      help: { hint: '能做什么', kw: /能做什么|会什么|怎么玩|教我|帮助|说明|指令/, group: 'insp#help',
+        run: function () { return { supported: true }; },
+        reply: function () { var h = g.ModLoader.hints(); return '现在启用的模组让我听懂这些：' + h.slice(0, 12).join('、') + '。也可以去「模组」页自己加。'; } }
+    }
+  });
+
+  /* ⑧ 口语理解 —— 基础模组，扩展 AI 的中文口语归一化（关掉后 AI 就听不懂口语） */
+  M.register({
+    id: 'chinese', name: '口语理解', icon: '🗣️', builtin: true, needs: 'any',
+    desc: '把「来点雨吧」「弄几只羊来」「开一局呗」这类口语翻成标准指令。关掉它，AI 就只听得懂标准说法。',
+    actions: {},
+    normalize: function (t) {
+      var m = [
+        [/来点雨|弄点雨|下点雨|要下雨|给下点雨|来场雨吧/, '下一场雨'],
+        [/雨停|别下了|出太阳|放晴|天晴/, '天晴吧'],
+        [/弄几只羊|来几只羊|放点羊|加点羊|羊来点/, '放一群羊'],
+        [/来点村民|加些人|多来点人|弄点人|来点居民/, '来二十位村民'],
+        [/开一局呗|开始吧|开整|走起|玩起来|整起来/, '开始游戏'],
+        [/歇一会|停一下|先别动|先停停/, '暂停'],
+        [/现在啥样|啥情况|看看情况|报告一下|啥状态/, '现在怎么样'],
+        [/弄片林子|来点树|种点树/, '种一片森林'],
+        [/砸一下|来块陨石|天外飞石/, '扔个陨石']
+      ];
+      for (var i = 0; i < m.length; i++) if (m[i][0].test(t)) return m[i][1];
+      return t;
+    }
+  });
+
+  /* 供 APP 里「自己加模组」用的最简模板（不会被自动注册） */
+  g.ZhimaModTemplate =
+    'ModLoader.register({\n' +
+    '  id: "我的模组", name: "我的模组", icon: "🧩", desc: "我自己加的一条指令",\n' +
+    '  actions: {\n' +
+    '    hi: { hint: "打个招呼", kw: /打招呼|问个好/, group: "my#hi",\n' +
+    '      run: function(host, ctx){ return host.invoke("cmd", {text: ctx.text}); },\n' +
+    '      reply: "你好呀，模组生效了 🧩" }\n' +
+    '  }\n' +
+    '});';
+})(window);
+
+</script>
+<script>/* 内联框架组件: aiagent.js */
+/* 芝麻锤 · AI 游戏宿主框架 / aiagent.js — 同环境 AI 控制层
+ * ------------------------------------------------------------------
+ * AI 与游戏 / 模组处在同一个 JS 环境：它读的是 GameHost.state() 拿到的
+ * 游戏内部实时状态，执行的是 GameHost.invoke() 直接落进游戏内部的方法。
+ * 中文 → 遍历「当前已启用模组」的动作表 → 命中即执行；关掉的模组，
+ * 它那批指令 AI 立刻就听不懂（这是框架可插拔的直接体现）。
+ */
+(function (g) {
+  'use strict';
+  var CN = { '二十五': 25, '三十': 30, '五十': 50, '二十': 20, '十五': 15, '十二': 12,
+    '十一': 11, '十': 10, '百': 100, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4,
+    '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '零': 0 };
+
+  function num(t) {
+    t = String(t);
+    var m = t.match(/(\d+)/);
+    if (m) return Math.min(parseInt(m[1], 10), 99);
+    // 先剥掉「一群/一片」这类模糊量词，否则「一群羊」会被「一」读成 1 只
+    var fuzzy = /一群|一片|好多|很多|大量|成群|铺满|漫山/.test(t);
+    var s = t.replace(/一群|一片|一些|一点|一下|成群|好多|很多|大量|铺满|漫山|几|来点|点儿/g, '');
+    var ks = Object.keys(CN).sort(function (a, b) { return b.length - a.length; });
+    for (var i = 0; i < ks.length; i++) if (s.indexOf(ks[i]) >= 0) return CN[ks[i]];
+    if (fuzzy) return 16;
+    if (/几|一些|来点|点儿/.test(t)) return 5;
+    return 1;
+  }
+  function normalize(t) {
+    var x = String(t || '').trim();
+    var fns = g.ModLoader.normalizers() || [];
+    for (var i = 0; i < fns.length; i++) { try { x = fns[i](x) || x; } catch (e) {} }
+    return x;
+  }
+  function match(t) {
+    var table = g.ModLoader.actionTable(), hits = [], seen = {};
+    var clean = String(t).replace(/[，,。！!？?；;、]/g, ' ');
+    Object.keys(table).forEach(function (k) {
+      var a = table[k]; if (!a || !a.kw) return;
+      var r = a.kw instanceof RegExp ? a.kw : new RegExp(a.kw);
+      if (r.test(t) || r.test(clean)) {
+        var key = a.group || k;
+        if (seen[key]) return;
+        seen[key] = 1; hits.push({ key: k, a: a });
+      }
+    });
+    return hits;
+  }
+  function run(text) {
+    var raw = String(text || '').trim();
+    if (!raw) return { ok: false, reply: '跟我说一句中文就行 😊' };
+    var hits = match(raw);
+    if (!hits.length) {
+      var n2 = normalize(raw);
+      if (n2 !== raw) hits = match(n2);
+    }
+    if (!hits.length) {
+      var h = g.ModLoader.hints().slice(0, 4);
+      return { ok: false, unmatched: raw, needCloud: true, state: g.GameHost.state(),
+        reply: '这句我还没学会 🤔 ' + (h.length ? '试试「' + h.join('」「') + '」' : '现在没有启用任何模组，去「模组」页开几个吧') };
+    }
+    var n = num(raw), replies = [], acted = [], blocked = [];
+    hits.slice(0, 4).forEach(function (h) {
+      try {
+        var r = h.a.run(g.GameHost, { num: n, text: raw });
+        if (r && r.supported === false) blocked.push(h.a.hint + '（' + (r.reason || '当前游戏不支持') + '）');
+        else {
+          var msg = typeof h.a.reply === 'function' ? h.a.reply(g.GameHost, { num: n }) : (h.a.reply || '照做了 ✨');
+          replies.push(msg); acted.push(h.key);
+        }
+      } catch (e) { blocked.push(h.a.hint + '：' + e.message); }
+    });
+    var st = g.GameHost.state();
+    var tail = (st && typeof st.pop === 'number') ? '现在 ' + st.pop + ' 人 · ' + st.sheep + ' 羊 · ' + st.weatherCn + '。' : '';
+    return {
+      ok: acted.length > 0, actions: acted, blocked: blocked, state: st,
+      reply: replies.join(' ') + (tail && acted.length ? ' ' + tail : '') +
+        (blocked.length ? ' ⚠️ ' + blocked.join('；') : '')
+    };
+  }
+  g.ZhimaAgent = { run: run, num: num, normalize: normalize, match: match };
+})(window);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var SC = new URLSearchParams(location.search).get('sharecode') || 'HH4O5D5TPU';
+  function U(p) { return p + (p.indexOf('?') >= 0 ? '&' : '?') + 'sharecode=' + encodeURIComponent(SC); }
+  function $(id) { return document.getElementById(id); }
+
+  var GAMES = [
+    { n: '芝麻世界 · AI 沙盒', f: 'builtin/worldbox.html', sdk: true,  d: '开放内部接口：天气、生物、部落、灾害都能被 AI 直接改' },
+    { n: '2048',             f: 'builtin/2048.html',     sdk: false, d: '经典游戏，AI 通过真实方向键控制它' },
+    { n: '贪吃蛇',           f: 'builtin/snake.html',    sdk: false, d: '经典游戏，AI 通过方向键控制' },
+    { n: '打砖块',           f: 'builtin/breakout.html', sdk: false, d: '经典游戏，AI 通过触摸与按键控制' },
+    { n: '飞机大战',         f: 'builtin/shooter.html',  sdk: false, d: '经典游戏' },
+    { n: '记忆翻牌',         f: 'builtin/memory.html',   sdk: false, d: '经典游戏' },
+    { n: '井字棋',           f: 'builtin/tictactoe.html',sdk: false, d: '经典游戏' },
+    { n: '打地鼠',           f: 'builtin/whack.html',    sdk: false, d: '经典游戏' },
+    { n: '躲避球',           f: 'builtin/dodge.html',    sdk: false, d: '经典游戏' },
+    { n: '文字冒险',         f: 'builtin/adventure.html',sdk: false, d: '经典游戏' }
+  ];
+
+  /* ---- 视图切换 ---- */
+  $('nav').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-v]'); if (!b) return;
+    [].forEach.call(document.querySelectorAll('.nav button'), function (x) { x.classList.toggle('on', x === b); });
+    [].forEach.call(document.querySelectorAll('.view'), function (x) { x.classList.toggle('on', x.id === 'v-' + b.dataset.v); });
+    try { b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (err) {}
+    if (b.dataset.v === 'ai') { renderState(); renderObjects(); }
+  });
+
+  /* 单文件离线 APP 会把原版游戏一起打包进来（GAME_PACK），
+     此时用 srcdoc 装载，整个应用不依赖网络；线上版没有它，就走站内 URL。 */
+  function gameHtml(g) { return (window.GAME_PACK && window.GAME_PACK[g.f]) || null; }
+
+  /* ---- 装载原版游戏 ---- */
+  function load(url, name, html) {
+    $('gameName').textContent = name || '原版游戏';
+    $('reply').textContent = '正在把「' + (name || '游戏') + '」装进同一个环境…';
+    var fr = $('hostFrame'), p;
+    if (html) {
+      // 上传的单文件游戏：srcdoc 与父页同源，装载完成后直接接管它的 window
+      p = new Promise(function (res, rej) {
+        fr.onload = function () { try { res(GameHost.adopt(fr, { name: name })); } catch (e) { rej(e); } };
+        try { fr.removeAttribute('src'); fr.srcdoc = html; } catch (e) { rej(e); }
+      });
+    } else {
+      p = GameHost.mount(fr, U(url), { name: name });
+    }
+    return Promise.resolve(p).then(function (info) {
+      var m = info && info.mode ? info.mode : 'reflect';
+      // 框架直接在「游戏自己的环境」里注入一条样式，收起原版游戏自带的欢迎气泡，
+      // 回话统一由框架的指挥条显示。这正是「同环境」能做的事：不改游戏源码也能整理它。
+      if (m === 'sdk') {
+        try {
+          GameHost.evalInGame("(function(){var s=document.createElement('style');" +
+            "s.textContent='#bubble{display:none!important}';document.head.appendChild(s);})()");
+        } catch (e) {}
+      }
+      $('envPill').textContent = m === 'sdk' ? '同环境 · 内部接口已连上' :
+        m === 'cross' ? '跨域 · 仅界面级' : '同环境 · 界面反射';
+      $('reply').textContent = m === 'cross'
+        ? '这个网址的游戏和框架不同源，AI 只能做界面级控制。换一个站内原版游戏就能深度控制。'
+        : '装好了 🌍 我是芝麻，用中文说一句，我就去改这个游戏里面的东西。';
+      renderState(); renderObjects(); renderMods(); renderQuick();
+      updateTop();
+    }).catch(function (e) {
+      $('reply').textContent = '装载没成功：' + e.message + '。可以换一个站内游戏试试。';
+    });
+  }
+
+  function renderGameList() {
+    $('gameList').innerHTML = GAMES.map(function (g, i) {
+      return '<button class="gcard" data-i="' + i + '"><span style="font-size:20px">🎮</span>' +
+        '<span class="t">' + g.n + (g.sdk ? '<span class="tag">开放内部接口</span>' : '<span class="tag gray">界面控制</span>') +
+        '<small>' + g.d + '</small></span><span class="a">›</span></button>';
+    }).join('');
+    $('gameList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-i]'); if (!b) return;
+      var g = GAMES[+b.dataset.i];
+      load(g.f, g.n, gameHtml(g)); go('game');
+    });
+  }
+  function go(v) {
+    var b = document.querySelector('.nav button[data-v="' + v + '"]'); if (b) b.click();
+  }
+  $('loadUrlBtn').onclick = function () {
+    var u = $('gameUrl').value.trim(); if (!u) return;
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    load(u, '网址里的游戏'); go('game');
+  };
+  $('gameFile').onchange = function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { load(String(r.result), f.name.replace(/\.html?$/i, ''), true); go('game'); };
+    r.readAsText(f, 'utf-8');
+  };
+
+  /* ---- AI 指挥 ---- */
+  var lastUnmatched = '';
+  function send(v) {
+    var el = v === 2 ? $('aiText2') : $('aiText');
+    var t = el.value.trim(); if (!t) return;
+    el.value = '';
+    var r = ZhimaAgent.run(t);
+    $('reply').textContent = r.reply; $('reply2').textContent = r.reply;
+    lastUnmatched = r.unmatched || '';
+    $('cloudBtn').hidden = !r.needCloud; $('cloudBtn2').hidden = !r.needCloud;
+    renderState(); renderObjects();
+  }
+  $('sendBtn').onclick = function () { send(1); };
+  $('sendBtn2').onclick = function () { send(2); };
+  $('aiText').addEventListener('keydown', function (e) { if (e.key === 'Enter') send(1); });
+  $('aiText2').addEventListener('keydown', function (e) { if (e.key === 'Enter') send(2); });
+
+  function renderQuick() {
+    var h = ModLoader.hints().slice(0, 10);
+    var html = h.map(function (x) { return '<button type="button">' + x + '</button>'; }).join('');
+    [ $('quick'), $('quick2') ].forEach(function (box) { box.innerHTML = html; });
+    [].forEach.call(document.querySelectorAll('.quick button'), function (b) {
+      b.onclick = function () {
+        var r = ZhimaAgent.run(b.textContent);
+        $('reply').textContent = r.reply; $('reply2').textContent = r.reply;
+        lastUnmatched = r.unmatched || '';
+        $('cloudBtn').hidden = !r.needCloud; $('cloudBtn2').hidden = !r.needCloud;
+        renderState(); renderObjects();
+      };
+    });
+  }
+
+  /* 云端兜底：只有点了才去问，明确告诉用户要等一会儿 */
+  function cloud() {
+    if (!lastUnmatched) return;
+    $('reply').textContent = '云上芝麻正在想（约半分钟）… ⏳';
+    $('reply2').textContent = $('reply').textContent;
+    var hints = ModLoader.hints();
+    var prompt = '你是游戏指令翻译器。把玩家的话翻成下面其中一句，只输出那一句原文，不要解释、不要标点：' +
+      hints.join(' / ') + '。玩家说：' + lastUnmatched;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 42000);
+    fetch(U('/api/chat'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+      body: JSON.stringify({ message: prompt, use_skills: false })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      clearTimeout(timer);
+      var ans = String(j.reply || '').trim(), hit = '';
+      for (var i = 0; i < hints.length; i++) if (ans.indexOf(hints[i]) >= 0) { hit = hints[i]; break; }
+      var text = hit ? ZhimaAgent.run(hit).reply : ('云上芝麻说：' + ans.slice(0, 90));
+      $('reply').textContent = text; $('reply2').textContent = text;
+      $('cloudBtn').hidden = true; $('cloudBtn2').hidden = true;
+      renderState(); renderObjects();
+    }).catch(function () {
+      clearTimeout(timer);
+      var m = '云上这份暂时没回话，不影响使用 —— 上面那些指令都是离线秒回的。';
+      $('reply').textContent = m; $('reply2').textContent = m;
+    });
+  }
+  $('cloudBtn').onclick = cloud; $('cloudBtn2').onclick = cloud;
+
+  /* ---- 实时状态 / 内部对象 ---- */
+  function cnState(s) {
+    if (!s) return '还没有读到状态';
+    if (s.mode === 'cross') return '跨域游戏：读不到内部对象，只能做界面级控制。';
+    if (typeof s.pop === 'number') {
+      return '村民      ' + s.pop + ' 人\n羊        ' + s.sheep + ' 只\n狼        ' + s.wolf +
+        ' 只\n房子      ' + s.houses + ' 间\n部落      ' + (s.tribes || []).join(' / ') +
+        '\n天气      ' + s.weatherCn + '\n交战      ' + (s.war ? '是 ⚔️' : '否 🕊️') +
+        '\n暂停      ' + (s.paused ? '是' : '否') + '\n速度      ' + s.speed + ' 倍' +
+        '\n火点/粒子 ' + s.fires + ' / ' + s.parts + '\n帧        ' + s.tick +
+        '\n最近动作  ' + (s.lastAct || '—');
+    }
+    return '页面      ' + (s['页面'] || '—') + '\n按钮      ' + (s['按钮'] || 0) +
+      ' 个\n画布      ' + (s['画布'] || 0) + ' 块\n输入框    ' + (s['输入框'] || 0) +
+      ' 个\n界面文字  ' + (s['文字'] || '—');
+  }
+  function renderState() { try { $('stateBox').textContent = cnState(GameHost.state()); } catch (e) {} }
+  function renderObjects() {
+    var a = [];
+    try { a = GameHost.inspect().objects || []; } catch (e) {}
+    if (!a.length) { $('objList').innerHTML = '<div class="hint">这个游戏没有暴露额外全局对象，AI 通过界面元素控制它。</div>'; return; }
+    $('objList').innerHTML = a.map(function (x, i) {
+      return '<div class="obj" data-p="' + x.path + '"><b>' + x.path + '</b><span>' + x.type +
+        (x.keys && x.keys.length ? ' · ' + x.keys.join(',') : '') + ' · 点一下读值 ›</span></div>';
+    }).join('');
+    $('objList').onclick = function (e) {
+      var d = e.target.closest('[data-p]'); if (!d) return;
+      var v = GameHost.read(d.dataset.p), t;
+      try { t = typeof v === 'object' ? JSON.stringify(v).slice(0, 220) : String(v).slice(0, 220); }
+      catch (err) { t = '（这个对象不能直接转成文字）'; }
+      d.querySelector('span').textContent = '值：' + t;
+    };
+  }
+
+  /* ---- 模组 ---- */
+  function renderMods() {
+    var l = ModLoader.list();
+    $('modCount2').textContent = l.length;
+    $('modList').innerHTML = l.map(function (m) {
+      return '<div class="mod"><div class="h"><span class="ico">' + m.icon + '</span>' +
+        '<span class="nm">' + m.name + (m.needs === 'sdk' ? '<span class="tag">需内部接口</span>' : '<span class="tag gray">通用</span>') +
+        (m.builtin ? '' : '<span class="tag">我自己加的</span>') + '</span>' +
+        '<div class="sw ' + (m.enabled ? 'on' : '') + '" data-id="' + m.id + '"></div></div>' +
+        '<div class="ds">' + m.desc + (m.error ? ' <b style="color:#c0392b">（' + m.error + '）</b>' : '') + '</div>' +
+        (m.hints.length ? '<div class="chips">' + m.hints.map(function (h) { return '<span>' + h + '</span>'; }).join('') + '</div>'
+          : '<div class="hint">这个模组不新增指令，它让 AI 听懂口语。</div>') +
+        '</div>';
+    }).join('');
+    $('modList').onclick = function (e) {
+      var s = e.target.closest('.sw'); if (!s) return;
+      var id = s.dataset.id, m = ModLoader.get(id);
+      if (m.enabled) ModLoader.disable(id); else ModLoader.enable(id);
+      renderMods(); renderQuick(); updateTop();
+    };
+    updateTop();
+  }
+  function updateTop() {
+    var info = GameHost.info(), n = ModLoader.list().filter(function (m) { return m.enabled; }).length;
+    $('modPill').textContent = '模组 ' + n + ' 个启用';
+    $('state').textContent = info.mode === 'none' ? '正在连接…' :
+      info.cross ? '跨域 · 界面级' : (info.sdk ? '同环境已连上 · 内部接口' : '同环境已连上 · 界面反射');
+  }
+
+  /* ---- 自定义模组 ---- */
+  $('modCode').value = window.ZhimaModTemplate || '';
+  $('loadModBtn').onclick = function () {
+    var code = $('modCode').value.trim();
+    try {
+      new Function('ModLoader', 'GameHost', code)(ModLoader, GameHost);
+      $('modMsg').textContent = '✅ 加载好了，已经出现在上面的模组列表里，AI 现在也能听懂它的指令。';
+      renderMods(); renderQuick();
+    } catch (e) { $('modMsg').textContent = '这段代码没跑通：' + e.message + '。已整合好的模组不受影响。'; }
+  };
+
+  /* ---- PWA 安装 ---- */
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    $('installBtn').hidden = false;
+  });
+  function doInstall() {
+    if (deferred) { deferred.prompt(); deferred = null; $('installBtn').hidden = true; }
+    else {
+      $('reply').textContent = '在浏览器菜单里点「添加到主屏幕 / 安装应用」，之后就能像 App 一样全屏打开。';
+      go('game');
+    }
+  }
+  $('installBtn').onclick = doInstall; $('installBtn2').onclick = doInstall;
+  // 线上 https 才注册离线缓存；本机 http（简云 / 本地文件）不发这个请求
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register(U('sw.js')).catch(function () {});
+  }
+
+  /* ---- 启动 ---- */
+  renderGameList(); renderMods(); renderQuick(); updateTop();
+  load(GAMES[0].f, GAMES[0].n, gameHtml(GAMES[0]));
+  setInterval(renderState, 2000);
+  GameHost.on('mounted', function () { renderState(); renderObjects(); updateTop(); });
+})();
+</script>
+</body>
+</html>

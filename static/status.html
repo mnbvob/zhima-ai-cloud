@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>芝麻锤 · 在线状态</title>
+<style>
+  :root{--bg:#0f1115;--card:#1a1d24;--line:#262a33;--txt:#e8eaed;--mut:#9aa0a6;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;--acc:#ff5a3c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;padding:14px;max-width:760px;margin:0 auto}
+  h1{font-size:18px;margin:6px 0 2px;display:flex;align-items:center;gap:8px}
+  .sub{color:var(--mut);font-size:12px;margin-bottom:12px}
+  .big{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .dot{width:14px;height:14px;border-radius:50%;flex:none}
+  .big .state{font-size:20px;font-weight:700}
+  .big .meta{color:var(--mut);font-size:12px;margin-left:auto;text-align:right}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .card .k{color:var(--mut);font-size:11px;margin-bottom:4px}
+  .card .v{font-size:15px;font-weight:600;word-break:break-word}
+  .v.ok{color:var(--ok)} .v.bad{color:var(--bad)} .v.warn{color:var(--warn)}
+  .sec{font-size:13px;color:var(--mut);margin:14px 2px 6px;font-weight:600}
+  .be{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:7px}
+  .be .nm{font-weight:600;font-size:13px}
+  .be .nt{color:var(--mut);font-size:11px;margin-left:auto;text-align:right;max-width:60%}
+  .ev{font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 11px;margin-bottom:6px;display:flex;gap:8px}
+  .ev .t{color:var(--mut);font-size:11px;white-space:nowrap}
+  .ev .ty{padding:1px 7px;border-radius:6px;font-size:10px;font-weight:700;white-space:nowrap}
+  .ty.ready{background:#0f3d2e;color:var(--ok)} .ty.reconnect{background:#3d2f0f;color:var(--warn)} .ty.disconnect{background:#3d1010;color:var(--bad)} .ty.fatal{background:#3d1010;color:var(--bad)} .ty.resumed{background:#0f2f3d;color:#60a5fa}
+  .bar{display:flex;gap:8px;align-items:center;margin:4px 0 14px}
+  button{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  button.ghost{background:var(--card);color:var(--txt);border:1px solid var(--line)}
+  label{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-left:auto}
+  #updated{color:var(--mut);font-size:11px;text-align:center;margin-top:8px}
+  a{color:var(--acc)}
+</style>
+</head>
+<body>
+  <h1>🔨 芝麻锤 · 在线状态</h1>
+  <div class="sub">一体化应用 v<span id="ver">-</span> · 自动刷新 · 可一直开着查</div>
+
+  <div class="big">
+    <span class="dot" id="botDot"></span>
+    <span class="state" id="botState">检测中…</span>
+    <span class="meta" id="botMeta"></span>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="k">应用运行时长</div><div class="v" id="uptime">-</div></div>
+    <div class="card"><div class="k">本地 AI 引擎</div><div class="v" id="llm">-</div></div>
+    <div class="card"><div class="k">连接模式</div><div class="v" id="mode">-</div></div>
+    <div class="card"><div class="k">重连次数</div><div class="v" id="recons">-</div></div>
+  </div>
+
+  <div class="sec">AI 后端冗余（自动切换）</div>
+  <div id="bes"></div>
+
+  <div class="grid">
+    <div class="card"><div class="k">累计消息</div><div class="v" id="msgs">-</div></div>
+    <div class="card"><div class="k">AI 调用/失败</div><div class="v" id="aistat">-</div></div>
+    <div class="card"><div class="k">最近 AI 后端</div><div class="v" id="lastai">-</div></div>
+    <div class="card"><div class="k">重启次数</div><div class="v" id="restarts">-</div></div>
+  </div>
+
+  <div class="sec">机器人最近事件</div>
+  <div id="events"></div>
+
+  <div class="bar">
+    <button id="refresh">立即刷新</button>
+    <button class="ghost" id="toggle">自动刷新：开</button>
+    <label><input type="checkbox" id="auto" checked> 每 5 秒</label>
+  </div>
+  <div id="updated"></div>
+
+<script src="/core.js"></script>
+<script>
+const fmt = n => n==null ? "—" : (typeof n==="number" ? n.toLocaleString() : n);
+const ago = t => { if(!t) return "—"; const s=Math.floor(Date.now()/1000-t); if(s<60)return s+"秒前"; if(s<3600)return Math.floor(s/60)+"分前"; return Math.floor(s/3600)+"小时前"; };
+const up = s => { if(s==null)return "—"; const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60; return `${h}时${m}分${x}秒`; };
+let timer=null, auto=true;
+
+function badge(el, ok){ el.style.background = ok? "var(--ok)":"var(--bad)"; el.style.boxShadow = `0 0 10px ${ok?"var(--ok)":"var(--bad)"}`; }
+
+async function load(){
+  try{
+    const r = await fetch("/status",{cache:"no-store"});
+    const d = await r.json();
+    document.getElementById("ver").textContent = d.version||"-";
+    const on = d.bot_connected;
+    badge(document.getElementById("botDot"), on);
+    document.getElementById("botState").textContent = on? "🟢 在线" : (d.bot_running? "🟡 运行中(未连)":"🔴 离线");
+    document.getElementById("botState").className = "state " + (on?"ok":(d.bot_running?"warn":"bad"));
+    document.getElementById("botMeta").textContent = (d.bot_last_error? "⚠ "+d.bot_last_error.slice(0,40):"") + (d.last_bot_connect? "\n上线:"+ago(d.last_bot_connect):"");
+    document.getElementById("botMeta").style.whiteSpace="pre-line";
+    document.getElementById("uptime").textContent = up(d.server_uptime_sec);
+    const llm = d.llm && d.llm.indexOf("offline")<0;
+    const llmEl=document.getElementById("llm"); llmEl.textContent=llm?"🟢 在线":"🔴 未就绪"; llmEl.className="v "+(llm?"ok":"bad");
+    document.getElementById("mode").textContent = d.bot_mode||"-";
+    document.getElementById("recons").textContent = fmt(d.bot_reconnects);
+    document.getElementById("msgs").textContent = fmt(d.metrics?.msg_total);
+    document.getElementById("aistat").textContent = fmt(d.metrics?.ai_calls)+" / "+fmt(d.metrics?.ai_fails);
+    const la=d.metrics?.last_ai_used; document.getElementById("lastai").textContent = la? la.backend : "—";
+    document.getElementById("restarts").textContent = fmt(d.metrics?.restart_count);
+
+    const bes=document.getElementById("bes"); bes.innerHTML="";
+    (d.ai_backends||[]).forEach(b=>{
+      const ok = b.enabled && b.ok;
+      const div=document.createElement("div"); div.className="be";
+      const dot=document.createElement("span"); dot.className="dot"; badge(dot, ok); if(!b.enabled)dot.style.background="var(--mut)";
+      const nm=document.createElement("span"); nm.className="nm"; nm.textContent=b.name + (b.enabled?"":" (未启用)");
+      const nt=document.createElement("span"); nt.className="nt"; nt.textContent=(b.ok?"正常":b.note)+(b.cooldown_sec?` · 冷却${b.cooldown_sec}s`:"");
+      div.append(dot,nm,nt); bes.append(div);
+    });
+
+    const ev=document.getElementById("events"); ev.innerHTML="";
+    (d.metrics?.events||[]).forEach(e=>{
+      const div=document.createElement("div"); div.className="ev";
+      const ty=document.createElement("span"); ty.className="ty "+e.type; ty.textContent=e.type;
+      const t=document.createElement("span"); t.className="t"; t.textContent=ago(e.t);
+      const n=document.createElement("span"); n.textContent=e.note||"";
+      div.append(ty,t,n); ev.append(div);
+    });
+    document.getElementById("updated").textContent = "更新于 "+new Date().toLocaleTimeString();
+  }catch(e){
+    document.getElementById("botState").textContent="⚠ 状态获取失败";
+    document.getElementById("botState").className="state bad";
+  }
+}
+function start(){ if(timer)clearInterval(timer); if(auto)timer=setInterval(load,5000); }
+document.getElementById("refresh").onclick=load;
+document.getElementById("toggle").onclick=()=>{ auto=!auto; document.getElementById("toggle").textContent="自动刷新："+(auto?"开":"关"); start(); };
+document.getElementById("auto").onchange=e=>{ auto=e.target.checked; start(); };
+load(); start();
+</script>
+</body>
+</html>

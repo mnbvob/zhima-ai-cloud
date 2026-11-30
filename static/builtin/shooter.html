@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none';">
+<title>飞机大战 · 芝麻锤</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;
+  display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px;gap:10px;touch-action:none}
+h1{font-size:20px;margin:2px}
+.bar{display:flex;gap:10px}
+.sc{background:#161a22;border-radius:10px;padding:8px 14px;font-weight:700}
+.sc b{color:#ffb15c}
+#cv{background:#0a0f1a;border-radius:14px;width:min(92vw,340px);height:min(120vw,460px);touch-action:none}
+button{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 22px;font-size:15px;font-weight:700;cursor:pointer}
+.hint{color:#9aa0ab;font-size:13px;text-align:center;max-width:340px}
+</style>
+</head>
+<body>
+<h1>✈️ 飞机大战</h1>
+<div class="bar"><div class="sc">得分 <b id="s">0</b></div><div class="sc">最高 <b id="best">0</b></div></div>
+<canvas id="cv"></canvas>
+<button id="btn">开始</button>
+<div class="hint">键盘 ← → / A D 或手指左右拖动移动战机，自动发射子弹击落敌机，别被撞到！</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),B=document.getElementById('btn');
+let W=320,H=440,ship,bullets=[],enemies=[],score=0,best=0,run=false,raf=null,last=0,spawnT=0,fireT=0;
+function fit(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;
+  if(ship){ship.x=Math.min(ship.x,W-30);ship.y=H-50;}}
+function reset(){ship={x:W/2-15,y:H-50,w:30,h:30};bullets=[];enemies=[];score=0;spawnT=0;fireT=0;
+  document.getElementById('s').textContent=0;}
+function spawnEnemy(){enemies.push({x:20+Math.random()*(W-56),y:-30,w:26,h:26,v:70+Math.random()*70+score*0.15});}
+function drawShip(x,y){ctx.fillStyle='#4dd2ff';ctx.beginPath();ctx.moveTo(x+15,y);ctx.lineTo(x+30,y+30);
+  ctx.lineTo(x+15,y+24);ctx.lineTo(x,y+30);ctx.closePath();ctx.fill();}
+function draw(){ctx.clearRect(0,0,W,H);
+  drawShip(ship.x,ship.y);
+  ctx.fillStyle='#ffd166';for(const b of bullets)ctx.fillRect(b.x,b.y,4,12);
+  ctx.fillStyle='#ff5a3c';for(const e of enemies){ctx.fillRect(e.x,e.y,e.w,e.h);
+    ctx.fillStyle='#0a0f1a';ctx.fillRect(e.x+6,e.y+7,14,6);ctx.fillStyle='#ff5a3c';}}
+function loop(t){if(!run)return;const dt=Math.min((t-last)/1000,0.05);last=t;
+  spawnT+=dt;fireT+=dt;
+  if(fireT>0.22){fireT=0;bullets.push({x:ship.x+13,y:ship.y});}
+  if(spawnT>0.7-score*0.002){spawnT=0;spawnEnemy();}
+  for(const b of bullets)b.y-=380*dt;
+  for(const e of enemies){
+    e.y+=e.v*dt;
+    if(e.y>ship.y-10&&e.y<ship.y+ship.h&&e.x<ship.x+ship.w&&e.x+e.w>ship.x)return stop();
+  }
+  // 子弹命中
+  bullets.forEach(b=>{enemies.forEach(e=>{if(!e.dead&&b.x>e.x&&b.x<e.x+e.w&&b.y>e.y&&b.y<e.y+e.h){
+    e.dead=true;b.y=-999;score+=10;document.getElementById('s').textContent=Math.floor(score);}});});
+  bullets=bullets.filter(b=>b.y>-20);
+  enemies=enemies.filter(e=>!e.dead&&e.y<H+40);
+  score+=dt*2;
+  draw();raf=requestAnimationFrame(loop);}
+function start(){reset();run=true;B.textContent='结束';B.onclick=stop;last=performance.now();raf=requestAnimationFrame(loop);}
+function stop(){run=false;cancelAnimationFrame(raf);
+  if(Math.floor(score)>best){best=Math.floor(score);document.getElementById('best').textContent=best;}
+  B.textContent='再来一局';B.onclick=start;draw();
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,H/2-30,W,60);
+  ctx.fillStyle='#fff';ctx.font='700 19px system-ui';ctx.textAlign='center';
+  ctx.fillText('游戏结束 · 得分 '+Math.floor(score),W/2,H/2+6);}
+function move(cx){if(!run)return;const r=cv.getBoundingClientRect();ship.x=Math.max(0,Math.min(W-ship.w,cx-r.left-ship.w/2));}
+cv.addEventListener('mousemove',e=>move(e.clientX));
+cv.addEventListener('touchmove',e=>{e.preventDefault();move(e.touches[0].clientX);},{passive:false});
+cv.addEventListener('touchstart',e=>{move(e.touches[0].clientX);},{passive:true});
+const keys={};window.addEventListener('keydown',e=>{keys[e.key]=true;});
+window.addEventListener('keyup',e=>{keys[e.key]=false;});
+setInterval(()=>{if(!run)return;if(keys['ArrowLeft']||keys['a']||keys['A'])ship.x=Math.max(0,ship.x-7);
+  if(keys['ArrowRight']||keys['d']||keys['D'])ship.x=Math.min(W-ship.w,ship.x+7);},16);
+B.onclick=start;window.addEventListener('resize',fit);fit();reset();draw();
+</script>
+
+<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->
+<style>
+#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;
+  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);
+  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,"PingFang SC",sans-serif;
+  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);
+  -webkit-tap-highlight-color:transparent}
+#zmGameBack.show{display:inline-flex}
+#zmGameBack:active{transform:scale(.95)}
+</style>
+<a id="zmGameBack" href="/portal.html" title="返回芝麻锤">‹ 返回</a>
+<script>
+(function(){
+  try{
+    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）
+    var b=document.getElementById('zmGameBack'); if(!b) return;
+    var sc=new URLSearchParams(location.search).get('sharecode');
+    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);
+    b.classList.add('show');
+    b.addEventListener('click',function(e){
+      // 有历史记录则优先回退，避免又开一个新页
+      if(history.length>1){ e.preventDefault(); history.back(); }
+    });
+  }catch(_){}
+})();
+</script>
+
+<script src="/gameai.js"></script>
+</body>
+</html>

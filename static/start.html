@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fff8ef" />
+<meta name="format-detection" content="telephone=no" />
+<title>芝麻锤 · 点一下就用</title>
+<style>
+  :root{
+    --bg:#fff8ef; --card:#ffffff; --ink:#241a10; --sub:#6b5b49;
+    --line:#efe3d3; --brand:#e2621c; --brand2:#ff8a3d;
+    --ok:#1f9d55; --okbg:#eaf8ef;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Huawei Sans","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(900px 460px at 50% -160px,#ffe1bd 0%,rgba(255,225,189,0) 70%);
+    padding:0 0 40px;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:34px 20px 0}
+
+  .ok{
+    display:inline-flex;align-items:center;gap:9px;
+    background:var(--okbg);color:#146c3a;border:1px solid #c9ecd6;
+    padding:9px 16px;border-radius:999px;font-size:15px;font-weight:700;
+  }
+  .ok .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);
+    box-shadow:0 0 0 4px rgba(31,157,85,.16);animation:bp 2.2s ease-in-out infinite}
+  @keyframes bp{0%,100%{opacity:1}50%{opacity:.45}}
+
+  h1{font-size:30px;line-height:1.32;margin:26px 0 6px;letter-spacing:.5px;font-weight:800}
+  .big{font-size:23px;line-height:1.5;margin:0 0 22px;color:var(--brand);font-weight:800}
+
+  .tags{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 30px}
+  .tags span{
+    background:#fff;border:1px solid var(--line);color:var(--sub);
+    font-size:15px;font-weight:600;padding:8px 14px;border-radius:999px;
+  }
+
+  .go{
+    display:flex;align-items:center;justify-content:center;
+    width:100%;min-height:78px;border-radius:24px;
+    background:linear-gradient(160deg,var(--brand2),var(--brand));
+    color:#fff;text-decoration:none;font-size:23px;font-weight:800;letter-spacing:1px;
+    box-shadow:0 12px 28px rgba(226,98,28,.3),inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .go:active{transform:scale(.975);box-shadow:0 6px 16px rgba(226,98,28,.28)}
+  .go small{display:block;font-size:13px;font-weight:600;opacity:.9;margin-top:3px;letter-spacing:0}
+
+  .note{
+    margin:24px 2px 0;font-size:17px;line-height:1.95;color:var(--sub);
+    background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px;
+  }
+  .note b{color:var(--ink);font-weight:700}
+
+  details{
+    margin-top:26px;background:rgba(255,255,255,.62);border:1px solid var(--line);
+    border-radius:20px;padding:0 18px;
+  }
+  details summary{
+    list-style:none;cursor:pointer;padding:17px 0;font-size:15px;color:var(--sub);font-weight:600;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{content:"展开";font-size:13px;color:var(--brand);font-weight:700}
+  details[open] summary::after{content:"收起"}
+  .alt{font-size:15px;line-height:1.9;color:var(--sub);padding:0 0 18px}
+  .alt b{color:var(--ink);font-weight:700}
+  .alt .warn{margin-top:10px;color:#a05a20}
+
+  .foot{text-align:center;font-size:13px;color:#a89a89;margin-top:30px;line-height:1.8}
+  .back{display:block;text-align:center;margin-top:22px;color:var(--brand);font-size:15px;font-weight:700;text-decoration:none}
+  .back:active{opacity:.65}
+
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#171310;--card:#211b16;--ink:#f6ece0;--sub:#b8a794;--line:#39302a;--okbg:#16281d}
+    body{background-image:radial-gradient(900px 460px at 50% -160px,#4a2c14 0%,rgba(74,44,20,0) 70%)}
+    .tags span{background:#211b16}
+    details{background:rgba(255,255,255,.04)}
+    .ok{color:#7fe0a5;border-color:#2a5238}
+  }
+  @media (max-width:360px){
+    h1{font-size:26px}.big{font-size:20px}.go{font-size:20px;min-height:70px}
+    .tags span{font-size:13px;padding:7px 11px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="ok"><span class="dot"></span><span id="state">现在是开着的，随时能用</span></div>
+
+  <h1>已经替你弄好了</h1>
+  <p class="big">点一下，就能用</p>
+
+  <div class="tags">
+    <span>不用注册</span><span>不用登录</span><span>不用装东西</span><span>不用懂英文</span>
+  </div>
+
+  <a class="go" href="https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU">
+    <span>点这里，直接用<small>打开就是全中文，什么都不会问你</small></span>
+  </a>
+
+  <div class="note">
+    服务器<b>已经替你开好</b>，放在网上了。<br />
+    你睡觉、关机、换网络，它<b>都不会断</b>。<br />
+    打开全是中文：聊天、玩游戏、做东西，都在里面。
+  </div>
+
+  <details>
+    <summary>还有别的选择（可以不用看）</summary>
+    <div class="alt">
+      如果你就是想让服务器待在<b>这台手机里</b>：有一个全中文的小工具叫「<b>简云</b>」，
+      不用 Root、不用敲英文命令，打开后点一下开关就好，免费，手机自带的应用商店搜「简云」三个字就能找到。<br />
+      <span class="warn">不过手机里的会随锁屏、断网停掉，也可能被系统关掉；上面那个不会。所以平时用上面那个就行。</span>
+    </div>
+  </details>
+
+  <a class="back" href="https://ad9da764a473a4c5a.app.workbuddy.host/jianyun.html?sharecode=HH4O5D5TPU">简云装完了？点这里看最后一步</a>
+  <a class="back" href="https://ad9da764a473a4c5a.app.workbuddy.host/logs.html?sharecode=HH4O5D5TPU">查看网站日志（中文 · 不用登录）</a>
+  <div class="foot">这一页不用注册、不用登录、不用装任何东西<br />也不需要你懂英文，剩下的都交给我</div>
+
+</div>
+<script>
+  // 只做一次静默自检：服务器有异常时自动提示，不让用户操心
+  (function(){
+    var el=document.getElementById('state');
+    try{
+      fetch('https://ad9da764a473a4c5a.app.workbuddy.host/health?sharecode=HH4O5D5TPU',{cache:'no-store'})
+        .then(function(r){return r.json()})
+        .then(function(d){
+          if(d && d.app==='ok'){ el.textContent='现在是开着的，随时能用'; }
+          else { el.textContent='正在自动修，稍等一下就好'; }
+        })
+        .catch(function(){ /* 拿不到状态也不打扰，按钮照常可用 */ });
+    }catch(e){}
+  })();
+</script>
+</body>
+</html>

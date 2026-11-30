@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>芝麻锤 · AI 创作</title>
+<style>
+:root{
+  --bg:#0e1310; --bg2:#141b16; --card:#1a231d; --card2:#222e26;
+  --line:rgba(214,178,124,.16); --gold:#e6b980; --gold2:#f6d9ab;
+  --ink:#eef4ee; --sub:#aab9ae; --dim:#7d8d82; --green:#7bd88f; --blue:#8ac6ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  padding-bottom:calc(40px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;top:-160px;left:-120px;width:420px;height:420px;z-index:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(123,216,143,.10),transparent 66%)}
+body:after{content:"";position:fixed;top:-120px;right:-140px;width:440px;height:440px;z-index:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(230,185,128,.13),transparent 66%)}
+.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:0 16px}
+.top{padding:calc(20px + env(safe-area-inset-top)) 0 6px}
+.back{display:inline-block;font-size:12px;color:var(--gold2);text-decoration:none;
+  padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(230,185,128,.05)}
+.brand{display:flex;align-items:center;gap:12px;margin-top:16px}
+.logo{width:52px;height:52px;border-radius:17px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  font-size:25px;font-weight:800;color:#16210f;background:linear-gradient(150deg,#f6d9ab,#e09a45);
+  box-shadow:0 8px 26px rgba(224,154,69,.32)}
+.brand h1{margin:0;font-size:21px;font-weight:800;letter-spacing:.4px}
+.brand p{margin:4px 0 0;font-size:12px;color:var(--dim)}
+.hero{margin:18px 0 16px;padding:18px 18px 16px;border-radius:22px;position:relative;overflow:hidden;
+  background:linear-gradient(150deg,rgba(230,185,128,.14),rgba(123,216,143,.06));border:1px solid rgba(230,185,128,.32)}
+.hero h2{margin:0 0 8px;font-size:17px;font-weight:800}
+.hero p{margin:0;font-size:12.5px;color:var(--sub);line-height:1.75}
+.hero b{color:var(--gold2)}
+.card{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 8px 26px rgba(0,0,0,.2)}
+.card h3{margin:0 0 12px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:9px}
+.card h3 .hint{margin-left:auto;font-size:11px;font-weight:600;color:var(--green)}
+textarea,input,select{width:100%;color:var(--ink);background:#111913;border:1px solid var(--line);
+  border-radius:14px;padding:12px 13px;font-size:14px;outline:none;font-family:inherit}
+textarea:focus,input:focus{border-color:rgba(230,185,128,.5)}
+textarea{resize:vertical;line-height:1.6}
+.lab{display:block;font-size:12px;color:var(--sub);margin:12px 0 7px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-size:12px;color:var(--sub);background:#141d17;border:1px solid var(--line);
+  border-radius:999px;padding:7px 13px;cursor:pointer;transition:.15s}
+.chip.on{background:linear-gradient(150deg,#f6d9ab,#e09a45);color:#16210f;border-color:transparent;font-weight:800}
+.ratios{display:flex;gap:8px}
+.ratios .chip{flex:1;text-align:center}
+.btn{width:100%;border:none;border-radius:999px;padding:15px;font-size:15.5px;font-weight:800;cursor:pointer;
+  min-height:52px;transition:.18s;margin-top:15px}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:linear-gradient(150deg,#f6d9ab,#e09a45);color:#16210f;box-shadow:0 7px 22px rgba(224,154,69,.3)}
+.btn.ghost{background:rgba(123,216,143,.12);color:var(--green);border:1px solid rgba(123,216,143,.35)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.mini{font-size:12px;color:var(--gold2);background:none;border:none;cursor:pointer;padding:6px 0;text-decoration:underline}
+.result{margin-top:15px;display:none}
+.result.show{display:block}
+.result img,.result video{width:100%;border-radius:15px;border:1px solid var(--line);display:block}
+.result .bar{display:flex;gap:9px;margin-top:11px}
+.result .bar a,.result .bar button{flex:1;text-align:center;font-size:13px;font-weight:700;text-decoration:none;
+  padding:11px;border-radius:12px;cursor:pointer;border:1px solid var(--line);background:#141d17;color:var(--ink)}
+.result .bar .dl{background:linear-gradient(150deg,#8fe0a2,#3fae63);color:#0c2413;border-color:transparent}
+.tip{font-size:11px;color:var(--dim);margin-top:9px;line-height:1.6}
+.hist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.hist .h{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--line);cursor:pointer;background:#111913}
+.hist .h img{width:100%;height:100%;object-fit:cover;display:block}
+.hist .h span{position:absolute;left:0;right:0;bottom:0;font-size:10px;color:#fff;padding:3px 5px;
+  background:linear-gradient(transparent,rgba(0,0,0,.75));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{font-size:12px;color:var(--dim);padding:14px 0;text-align:center}
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);z-index:99;
+  background:rgba(20,29,23,.96);border:1px solid var(--line);color:var(--ink);
+  padding:11px 20px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;max-width:88%}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.foot{text-align:center;font-size:10.5px;color:#6b7b6f;line-height:1.9;padding:10px 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="/">‹ 回芝麻锤主站</a>
+    <div class="brand">
+      <div class="logo">创</div>
+      <div><h1>芝麻锤 · AI 创作</h1><p>一句话生成图片和视频 · 全中文 · 免安装</p></div>
+    </div>
+  </div>
+
+  <div class="hero">
+    <h2>把你想到的画面，<b>直接做出来</b></h2>
+    <p>写下描述，选个风格，一键出图；写几句分镜，一键成片。<b>在线 AI 可用时用大模型</b>，连不上就用本地引擎按主题出高档艺术图，<b>永远出得来</b>。生成的作品保存在本机，可下载分享。</p>
+  </div>
+
+  <!-- 生成图片 -->
+  <div class="card">
+    <h3>🖼 生成图片 <span class="hint">在线优先 · 本地兜底</span></h3>
+    <label class="lab">画面描述</label>
+    <textarea id="imgPrompt" rows="3" placeholder="例如：一只宇航员猫在火星看日落，电影质感"></textarea>
+    <label class="lab">风格（选一个，AI 会自动把描述润色得更专业）</label>
+    <div class="chips" id="styles">
+      <span class="chip on" data-s="通用">通用</span>
+      <span class="chip" data-s="电影感">电影感</span>
+      <span class="chip" data-s="动漫">动漫</span>
+      <span class="chip" data-s="水墨国风">水墨国风</span>
+      <span class="chip" data-s="赛博朋克">赛博朋克</span>
+      <span class="chip" data-s="油画">油画</span>
+      <span class="chip" data-s="写实摄影">写实摄影</span>
+      <span class="chip" data-s="可爱萌系">可爱萌系</span>
+    </div>
+    <label class="lab">画面比例</label>
+    <div class="ratios" id="ratios">
+      <span class="chip on" data-r="9:16">竖屏 9:16</span>
+      <span class="chip" data-r="1:1">方形 1:1</span>
+      <span class="chip" data-r="16:9">横屏 16:9</span>
+    </div>
+    <button class="btn pri" id="bImg">🖼 生成图片</button>
+    <div class="result" id="imgRes">
+      <img id="imgOut" alt="生成的图片">
+      <div class="bar">
+        <a class="dl" id="imgDl" href="#" download>⬇ 保存到手机</a>
+        <button id="imgAgain">🔄 再生成一张</button>
+      </div>
+      <div class="tip">长按图片也可保存 / 分享到微信。</div>
+    </div>
+  </div>
+
+  <!-- 生成视频 -->
+  <div class="card">
+    <h3>🎬 生成视频 <span class="hint">文字分镜成片</span></h3>
+    <label class="lab">视频内容（写一句话也行，AI 自动拆成 6 幕不同画面、约 30 秒；用「。」或换行可自定义分镜）</label>
+    <textarea id="vidScript" rows="4" placeholder="春天来了，万物复苏。小鱼在河里游。太阳从山后升起来。"></textarea>
+    <button class="btn ghost" id="bHelp" style="margin-top:10px">✨ 帮我把一句话写成分镜</button>
+    <button class="btn pri" id="bVid">🎬 生成视频</button>
+    <div class="result" id="vidRes">
+      <video id="vidOut" controls playsinline></video>
+      <div class="bar">
+        <a class="dl" id="vidDl" href="#" download>⬇ 保存到手机</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 历史 -->
+  <div class="card">
+    <h3>🕘 我的作品 <span class="hint">保存在本机</span></h3>
+    <div class="hist" id="hist"></div>
+    <div class="empty" id="histEmpty">还没有作品，去上面生成一张吧</div>
+  </div>
+
+  <div class="foot">芝麻锤 · AI 创作　|　在线优先 + 本地兜底，永不空手<br>作品仅存本机，不上传、不收集</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+var style="通用", ratio="9:16";
+/* 网关要求所有站内访问带 sharecode：从当前 URL 读取并自动传给链接与 API */
+var _sc=new URLSearchParams(location.search).get("sharecode")||"";
+function _withSC(u){ if(!_sc)return u; return u + (u.indexOf("?")>=0?"&":"?") + "sharecode="+encodeURIComponent(_sc); }
+document.querySelectorAll('a[href^="/"]').forEach(function(a){a.href=_withSC(a.getAttribute("href"))});
+function toast(t){var e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove("show")},2300)}
+
+$("styles").querySelectorAll(".chip").forEach(function(c){
+  c.onclick=function(){$("styles").querySelectorAll(".chip").forEach(function(x){x.classList.remove("on")});c.classList.add("on");style=c.dataset.s};
+});
+$("ratios").querySelectorAll(".chip").forEach(function(c){
+  c.onclick=function(){$("ratios").querySelectorAll(".chip").forEach(function(x){x.classList.remove("on")});c.classList.add("on");ratio=c.dataset.r};
+});
+
+/* 一句话扩写成多幕分镜（本地小助手，不联网、不收费） */
+$("bHelp").onclick=function(){
+  var s=$("vidScript").value.trim();
+  if(!s){toast("先写一句话，我再帮你展开");return}
+  s=s.replace(/。|！|？|\.|;|；/g,"。").replace(/，|,/g,"。");
+  var parts=s.split("。").map(function(x){return x.trim()}).filter(function(x){return x.length>1});
+  var glue=["镜头缓缓推进，","阳光洒下来，","画面渐渐明亮，","随后，","接着，","最后，"];
+  var out=parts.map(function(p,i){return (i>0?glue[(i-1)%glue.length]:"")+p+"。"});
+  while(out.length<4){out.push(glue[out.length%glue.length]+"一切都变得生动起来。")}
+  $("vidScript").value=out.slice(0,8).join("\n");
+  toast("已帮你展开成 "+Math.min(out.length,8)+" 幕，可再修改");
+};
+
+$("bImg").onclick=function(){
+  var p=$("imgPrompt").value.trim();
+  if(!p){toast("先描述你想画的画面");return}
+  var btn=this;btn.disabled=true;btn.textContent="生成中…（约几秒）";
+  fetch(_withSC("/api/make_image"),{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({prompt:p,ratio:ratio,style:style})})
+  .then(function(r){return r.json()})
+  .then(function(d){
+    if(d.image_url){
+      $("imgOut").src=_withSC(d.image_url); $("imgDl").href=_withSC(d.image_url);
+      $("imgDl").download="芝麻锤_"+(style||"图片")+"_"+Date.now()+".jpg";
+      $("imgRes").classList.add("show");
+      addHist(d.image_url,p);toast("已生成，可点下方保存");
+    } else { toast("生成失败："+(d.error||"未知错误")); }
+  })
+  .catch(function(e){toast("连不上服务器："+e.message)})
+  .finally(function(){btn.disabled=false;btn.textContent="🖼 生成图片"});
+};
+$("imgAgain").onclick=function(){$("bImg").click()};
+
+$("bVid").onclick=function(){
+  var s=$("vidScript").value.trim();
+  if(!s){toast("先写视频分镜文字");return}
+  var btn=this;btn.disabled=true;btn.textContent="提交中…";
+  // ① 提交异步任务（秒回，不触发网关超时）
+  fetch(_withSC("/api/make_video_task"),{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({script:s,use_images:true})})
+  .then(function(r){return r.json()})
+  .then(function(d){
+    if(!d.task_id){toast("提交失败："+(d.error||"未知错误"));throw new Error("__stop__")}
+    btn.textContent="制作中…（6 幕不同画面，约半分钟）";
+    var waited=0, ticks=0;
+    // ② 轮询任务状态，每 3 秒一次，最多 150 秒
+    var timer=setInterval(function(){
+      fetch(_withSC("/api/video_task/"+d.task_id))
+      .then(function(r){return r.json()})
+      .then(function(st){
+        ticks++;
+        if(st.state==="done"){
+          clearInterval(timer);
+          $("vidOut").src=_withSC(st.video_url); $("vidDl").href=_withSC(st.video_url);
+          $("vidDl").download="芝麻锤_视频_"+Date.now()+".webm";
+          $("vidRes").classList.add("show");toast("视频已生成（约30秒）");
+          btn.disabled=false;btn.textContent="🎬 生成视频";
+        } else if(st.state==="error"){
+          clearInterval(timer);toast("生成失败："+(st.error||"未知"));
+          btn.disabled=false;btn.textContent="🎬 生成视频";
+        } else {
+          btn.textContent="制作中… "+Math.min(99,Math.round(ticks*3/35*100))+"%";
+        }
+      })
+      .catch(function(){ /* 网络抖动，继续轮询 */ });
+      waited+=3;
+      if(waited>=150){clearInterval(timer);toast("生成超时，请重试");btn.disabled=false;btn.textContent="🎬 生成视频"}
+    },3000);
+  })
+  .catch(function(e){if(e.message!=="__stop__")toast("连不上服务器："+e.message);btn.disabled=false;btn.textContent="🎬 生成视频"});
+};
+
+/* 历史：localStorage 只存链接与文字 */
+function getHist(){try{return JSON.parse(localStorage.getItem("zm_create_hist")||"[]")}catch(e){return[]}}
+function addHist(url,txt){var h=getHist();h.unshift({u:url,t:txt});localStorage.setItem("zm_create_hist",JSON.stringify(h.slice(0,18)));renderHist()}
+function renderHist(){
+  var h=getHist(), box=$("hist");
+  $("histEmpty").style.display=h.length?"none":"block";
+  box.innerHTML=h.map(function(x,i){return '<div class="h" data-i="'+i+'"><img src="'+_withSC(x.u)+'" alt=""><span>'+(x.t||"作品")+'</span></div>'}).join("");
+  box.querySelectorAll(".h").forEach(function(el){
+    el.onclick=function(){var x=h[el.dataset.i];$("imgOut").src=_withSC(x.u);$("imgDl").href=_withSC(x.u);$("imgRes").classList.add("show");$("imgRes").scrollIntoView({behavior:"smooth",block:"center"})};
+  });
+}
+renderHist();
+</script>
+</body>
+</html>

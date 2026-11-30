@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>芝麻锤 · 世界盒子 AI</title>
+<style>
+:root{
+  --bg:#0d1210; --bg2:#121a17; --card:#18211d; --card2:#1d2924;
+  --line:rgba(255,205,140,.16); --gold:#ffbe6b; --gold2:#ffd49c;
+  --ink:#f7efe1; --sub:#bfae95; --dim:#8b8e7e;
+  --green:#7bd88f; --red:#ff8a7a; --blue:#8ac6ff;
+  --emerald:#3ea27a;
+}
+body{background:radial-gradient(1200px 600px at 20% -10%,rgba(62,162,122,.10),transparent 60%),
+            radial-gradient(900px 500px at 110% 5%,rgba(255,190,107,.09),transparent 55%),var(--bg)!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  -webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px}
+
+/* ---------- 顶栏 ---------- */
+.top{position:relative;padding:calc(20px + env(safe-area-inset-top)) 0 14px;overflow:hidden}
+.top:before{content:"";position:absolute;top:-90px;right:-60px;width:240px;height:240px;
+  background:radial-gradient(circle,rgba(255,177,92,.20),transparent 68%);pointer-events:none}
+.brand{display:flex;align-items:center;gap:11px;position:relative}
+.logo{width:44px;height:44px;border-radius:15px;flex:0 0 auto;
+  background:linear-gradient(150deg,#ffcf8b,#f08b2e);
+  box-shadow:0 6px 20px rgba(240,139,46,.32);display:flex;align-items:center;justify-content:center;
+  font-size:23px;color:#2a1b08;font-weight:800}
+.brand h1{margin:0;font-size:19px;letter-spacing:.5px;font-weight:800}
+.brand p{margin:3px 0 0;font-size:11.5px;color:var(--dim);letter-spacing:.3px}
+.badge{position:absolute;right:0;top:6px;font-size:11px;color:var(--gold2);
+  background:rgba(255,177,92,.10);border:1px solid var(--line);
+  padding:5px 11px;border-radius:999px}
+
+/* ---------- 状态灯 ---------- */
+.stat{display:flex;gap:8px;margin:16px 0 14px}
+.stat .s{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:11px 8px 10px;text-align:center}
+.stat .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;
+  background:#6b6051;box-shadow:0 0 0 3px rgba(107,96,81,.16)}
+.stat .s.on .dot{background:var(--green);box-shadow:0 0 0 3px rgba(123,216,143,.18)}
+.stat .s b{font-size:12px;font-weight:700}
+.stat .s small{display:block;margin-top:3px;font-size:10px;color:var(--dim)}
+
+/* ---------- 胶囊导航 ---------- */
+/* 常驻创作入口：任何页签都能一眼看到、一键直达 */
+.createBar{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:14px 15px;border-radius:18px;
+  background:linear-gradient(120deg,rgba(255,177,92,.20),rgba(123,216,143,.15));
+  border:1px solid rgba(255,177,92,.42);cursor:pointer;position:relative;overflow:hidden;
+  box-shadow:0 6px 20px rgba(255,150,60,.10);transition:transform .12s}
+.createBar:active{transform:scale(.985)}
+.createBar:after{content:"";position:absolute;top:-60%;left:-25%;width:35%;height:220%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent);transform:rotate(22deg)}
+.cb-ic{font-size:27px;line-height:1;flex:0 0 auto}
+.cb-txt{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cb-txt b{font-size:15.5px;color:var(--gold2);letter-spacing:.3px}
+.cb-txt small{font-size:11.5px;color:var(--sub)}
+.cb-go{font-size:12px;font-weight:800;color:#2a1b08;background:linear-gradient(150deg,#ffcf8b,#f0912f);
+  padding:8px 13px;border-radius:999px;flex:0 0 auto}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);
+  color:var(--sub);font-size:13.5px;font-weight:700;padding:10px 19px;border-radius:999px;
+  cursor:pointer;transition:.22s;min-height:42px}
+.nav button.act{background:linear-gradient(150deg,#ffcf8b,#f0912f);color:#2a1b08;
+  border-color:transparent;box-shadow:0 5px 18px rgba(240,145,47,.30)}
+
+/* ---------- 卡片 ---------- */
+.card{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.035),transparent 45%),
+  linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:22px;padding:17px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.04)}
+.card h2{margin:0 0 6px;font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:7px}
+.card .desc{margin:0 0 14px;font-size:12px;color:var(--sub);line-height:1.65}
+.hint{font-size:11px;color:var(--gold2);font-weight:600}
+
+/* ---------- 输入 ---------- */
+.ask{display:flex;gap:9px;align-items:center}
+.ask input{flex:1;min-width:0;background:#100d09;border:1px solid var(--line);
+  color:var(--ink);font-size:14.5px;padding:14px 16px;border-radius:999px;outline:none}
+.ask input:focus{border-color:rgba(255,177,92,.55);box-shadow:0 0 0 3px rgba(255,177,92,.09)}
+.ask input::placeholder{color:#7d6f5b}
+.go{border:none;background:linear-gradient(150deg,#ffcf8b,#f0912f);color:#2a1b08;
+  font-size:14px;font-weight:800;padding:14px 22px;border-radius:999px;cursor:pointer;
+  min-height:48px;box-shadow:0 5px 16px rgba(240,145,47,.28)}
+.go:active{transform:scale(.96)}
+.quick{display:flex;gap:8px;overflow-x:auto;margin-top:13px;padding-bottom:3px;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick button{flex:0 0 auto;font-size:12.5px;color:var(--gold2);background:rgba(255,177,92,.09);
+  border:1px solid var(--line);padding:9px 15px;border-radius:999px;cursor:pointer;min-height:38px}
+
+/* ---------- 回复 ---------- */
+.reply{margin-top:14px;background:#100d09;border:1px solid var(--line);border-radius:16px;
+  padding:13px 15px;font-size:13.5px;line-height:1.7;color:var(--ink);display:none}
+.reply.show{display:block;animation:pop .28s ease}
+.reply .who{font-size:11px;color:var(--gold);font-weight:800;margin-bottom:5px;display:block}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- 主按钮 ---------- */
+.bigrow{display:flex;gap:9px;margin-bottom:14px}
+.bigbtn{flex:1;border-radius:999px;padding:15px 8px;font-size:14px;font-weight:800;
+  cursor:pointer;min-height:52px;border:1px solid var(--line);transition:.2s}
+.bigbtn:active{transform:scale(.97)}
+.bigbtn.pri{background:linear-gradient(150deg,#ffcf8b,#f0912f);color:#2a1b08;border-color:transparent;
+  box-shadow:0 6px 20px rgba(240,145,47,.28)}
+.bigbtn.sec{background:var(--card);color:var(--ink)}
+.bigbtn.done{background:linear-gradient(150deg,#8fe0a2,#4fbf72);color:#10240f;border-color:transparent}
+.linklike{background:none;border:none;color:var(--gold2);text-decoration:underline;padding:0;font-size:12px;cursor:pointer}
+.align-row{display:flex;align-items:center;gap:8px;background:#191509;border:1px solid var(--line);
+  border-radius:12px;padding:8px 10px;margin-bottom:7px}
+.align-row .num{width:26px;height:26px;border-radius:8px;background:rgba(57,224,106,.15);
+  color:var(--green);font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:12px}
+.align-row select{flex:1;min-width:0;background:#241e16;color:var(--ink);border:1px solid var(--line);
+  border-radius:8px;padding:8px;font-size:12.5px;min-height:38px}
+.align-row .swatch{width:18px;height:18px;border-radius:5px;border:1px solid rgba(255,255,255,.2);flex:0 0 auto}
+
+/* ---------- 模组 ---------- */
+.mod{display:flex;align-items:center;gap:12px;background:#191509;border:1px solid var(--line);
+  border-radius:16px;padding:12px 13px;margin-bottom:9px}
+.mod .ic{width:38px;height:38px;border-radius:13px;background:rgba(255,177,92,.10);
+  display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 auto}
+.mod .tx{flex:1;min-width:0}
+.mod .tx b{font-size:13.5px;display:block}
+.mod .tx small{font-size:11px;color:var(--dim);display:block;margin-top:2px;line-height:1.4}
+.sw{width:50px;height:29px;border-radius:999px;background:#453b2d;position:relative;flex:0 0 auto;
+  cursor:pointer;transition:.22s;border:none;padding:0}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;
+  background:#c9bba6;transition:.22s}
+.sw.on{background:linear-gradient(150deg,#ffcf8b,#f0912f)}
+.sw.on:after{left:24px;background:#fff}
+.sw.off .none{display:none}
+
+/* ---------- 动作列表 ---------- */
+.act-item{background:#191509;border:1px solid var(--line);border-radius:16px;
+  padding:12px 13px;margin-bottom:9px}
+.act-head{display:flex;align-items:center;gap:10px}
+.act-head .ic{font-size:19px;width:32px;text-align:center}
+.act-head .nm{flex:1;font-size:13.5px;font-weight:700}
+.act-head .tag{font-size:10px;color:var(--dim);background:rgba(255,255,255,.05);
+  padding:3px 8px;border-radius:999px}
+.steps{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line)}
+.step{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--sub);padding:5px 0}
+.step .n{width:20px;height:20px;border-radius:50%;background:rgba(255,177,92,.12);
+  color:var(--gold2);display:flex;align-items:center;justify-content:center;font-size:10px;flex:0 0 auto}
+.step .t{flex:1}
+.step .cal{font-size:11px;color:var(--gold2);background:rgba(255,177,92,.10);
+  border:1px solid var(--line);padding:6px 12px;border-radius:999px;cursor:pointer;min-height:32px}
+.act-foot{display:flex;gap:8px;margin-top:8px}
+.act-foot button{flex:1;font-size:11.5px;padding:8px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:var(--card2);color:var(--sub);min-height:36px}
+.act-foot button.danger{color:var(--red)}
+.act-item.off{opacity:.42}
+
+/* ---------- 表单 ---------- */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:6px;font-weight:600}
+.field input,.field select,.field textarea{width:100%;background:#100d09;border:1px solid var(--line);
+  color:var(--ink);font-size:13.5px;padding:12px 14px;border-radius:14px;outline:none;font-family:inherit}
+.field textarea{resize:vertical;min-height:64px;line-height:1.6}
+.field input:focus,.field textarea:focus{border-color:rgba(255,177,92,.5)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row input,.row select,.row textarea{width:100%;background:#100d09;border:1px solid var(--line);
+  color:var(--ink);font-size:13.5px;padding:12px 14px;border-radius:14px;outline:none;font-family:inherit}
+.row textarea{resize:vertical;min-height:56px;line-height:1.6}
+.row input:focus,.row textarea:focus,.row select:focus{border-color:rgba(255,177,92,.5)}
+.quick-op{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 8px;
+  color:var(--ink);font-size:15px;cursor:pointer;transition:.2s}
+.quick-op:active{transform:scale(.96);border-color:var(--gold)}
+.ui-item{padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px}
+.ui-item b{color:var(--gold2)}
+.task-item{display:flex;align-items:center;gap:8px;background:#191509;border:1px solid var(--line);
+  border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.task-item .nm{flex:1;font-size:13px}
+.preview-img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.preview-vid{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.range{display:flex;align-items:center;gap:10px}
+.range input[type=range]{flex:1;accent-color:var(--gold)}
+.range span{font-size:12px;color:var(--gold2);min-width:38px;text-align:right}
+.saverow{display:flex;gap:9px;margin-top:6px}
+
+/* ---------- 日志 ---------- */
+.log{background:#0d0b07;border:1px solid var(--line);border-radius:14px;padding:12px;
+  max-height:220px;overflow:auto;font-size:11.5px;line-height:1.75;color:#a99a80;
+  font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.empty{text-align:center;color:var(--dim);font-size:12px;padding:22px 0}
+
+/* ---------- 底部说明 ---------- */
+.foot{text-align:center;font-size:10.5px;color:#6e6252;line-height:1.8;padding:8px 0 20px}
+/* ---------- 免责协议弹窗 ---------- */
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.80);z-index:99;display:flex;align-items:center;
+  justify-content:center;padding:18px}
+.modal-mask.hide{display:none}
+.modal{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:20px;padding:18px;max-width:430px;width:100%;max-height:86vh;overflow:auto;
+  box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.modal h3{margin:0 0 11px;font-size:16.5px;font-weight:800;display:flex;align-items:center;gap:7px}
+.modal p{font-size:11.5px;color:var(--sub);line-height:1.85;margin:0 0 10px}
+.modal p b{color:var(--gold2)}
+.modal .bigbtn{margin-top:8px}
+.note{background:rgba(138,198,255,.07);border:1px solid rgba(138,198,255,.20);
+  border-radius:14px;padding:12px 14px;font-size:12px;color:#bcd8f0;line-height:1.7;margin-bottom:14px}
+.note b{color:#dcecff}
+.view{display:none;animation:fade .25s ease}
+.view.show{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- 框架容器 ---------- */
+.fwbox{width:100%;height:76vh;min-height:540px;border:1px solid var(--line);
+  border-radius:16px;background:#100e0b;display:block}
+.fwstat{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+.fwstat span{font-size:10.5px;color:var(--gold2);background:rgba(255,177,92,.09);
+  border:1px solid var(--line);padding:7px 11px;border-radius:999px}
+/* ---------- 事件盒子 ---------- */
+.rule{background:#191509;border:1px solid var(--line);border-radius:15px;padding:11px 12px;margin-bottom:8px}
+.rule .rh{display:flex;align-items:center;gap:9px}
+.rule .rh b{flex:1;font-size:12.5px;font-weight:700}
+.rule .rc{font-size:11px;color:var(--sub);margin-top:5px;line-height:1.5}
+.rule .rc code{color:var(--gold2);background:rgba(255,177,92,.09);padding:1px 6px;border-radius:6px}
+.evline{font-size:11.5px;line-height:1.75;border-bottom:1px dashed rgba(255,205,140,.09);padding:3px 0}
+.evline .t{color:var(--gold2);margin-right:6px}
+.evline.a{color:var(--green)}
+/* ---------- 模组包 ---------- */
+.pack{background:#191509;border:1px solid var(--line);border-radius:15px;padding:12px;margin-bottom:9px}
+.pack .ph{display:flex;align-items:center;gap:9px}
+.pack .ph b{flex:1;font-size:13px}
+.pack .pm{font-size:10.5px;color:var(--dim);margin-top:6px;line-height:1.55}
+.pathbox{background:#0d0b07;border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  font-size:11px;color:#a99a80;word-break:break-all;line-height:1.7;font-family:ui-monospace,Menlo,monospace}
+/* ---------- 资源 ---------- */
+.srcgrp{font-size:11px;color:var(--gold2);font-weight:800;margin:12px 0 7px;letter-spacing:.5px}
+.src{display:flex;align-items:flex-start;gap:10px;background:#191509;border:1px solid var(--line);
+  border-radius:15px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
+.src .si{width:34px;height:34px;border-radius:11px;background:rgba(255,177,92,.10);
+  display:flex;align-items:center;justify-content:center;font-size:16px;flex:0 0 auto}
+.src .st{flex:1;min-width:0}
+.src .st b{font-size:12.5px;display:block}
+.src .st small{font-size:10.5px;color:var(--dim);display:block;margin-top:3px;line-height:1.5}
+.src .arrow{color:var(--gold2);font-size:14px;align-self:center}
+.guide{white-space:pre-line;font-size:11.5px;line-height:1.8;color:var(--sub);
+  background:#0d0b07;border:1px solid var(--line);border-radius:14px;padding:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <div class="logo">世</div>
+      <div>
+        <h1>芝麻锤 · 世界盒子 AI</h1>
+        <p>框架容器 · 内置世界盒子 + 事件盒子 + 模组</p>
+      </div>
+    </div>
+    <div class="badge" id="ver">版本 1.0.0</div>
+  </div>
+
+  <div class="stat">
+    <div class="s" id="sAcc"><span class="dot"></span><b>AI 操控</b><small id="tAcc">未开启</small></div>
+    <div class="s" id="sOvl"><span class="dot"></span><b>悬浮球</b><small id="tOvl">未开启</small></div>
+    <div class="s" id="sGame"><span class="dot"></span><b>世界盒子</b><small id="tGame">检测中</small></div>
+  </div>
+
+  <!-- 常驻创作入口：不管在哪个页签，第一眼就能看到、一点就到 -->
+  <div class="createBar" id="createBar">
+    <div class="cb-ic">🎨</div>
+    <div class="cb-txt"><b>生成图片 / 视频</b><small>点这里 · 输入一句话就能创作</small></div>
+    <div class="cb-go">去创作</div>
+  </div>
+
+  <div class="nav">
+    <button data-v="create" style="background:linear-gradient(150deg,#7bd88f,#3fae63);color:#0c2413;border-color:transparent;font-weight:800">🎨 生成图片/视频</button>
+    <button class="act" data-v="fw">◈ 框架</button>
+    <button data-v="cmd">✦ 指挥</button>
+    <button data-v="auto">🤖 自动操作</button>
+    <button data-v="event">⚡ 事件盒子</button>
+    <button data-v="packs">◧ 模组包</button>
+    <button data-v="src">🌐 资源</button>
+    <button data-v="mods">◈ 模组开关</button>
+    <button data-v="acts">⌘ 动作</button>
+    <button data-v="find">🔍 找图</button>
+    <button data-v="set">⚙ 设置</button>
+  </div>
+
+  <!-- ============ 框架容器（默认首屏） ============ -->
+  <div class="view show" id="v-fw">
+    <div class="card">
+      <h2>框架容器 <span class="hint">打开就能用</span></h2>
+      <p class="desc">下面这一整块就是<b>框架</b>：里面装着「世界盒子」和一个「事件盒子」，
+        AI、模组、游戏待在<b>同一个环境</b>里，可以直接读写游戏内部对象，不是重画一个仿出来的游戏。
+        不用装任何东西、不用联网，打开就能玩。</p>
+      <iframe class="fwbox" id="fwFrame" src="framework.html" title="框架容器"></iframe>
+      <div class="fwstat" id="fwStat"><span>正在装载…</span></div>
+      <div class="bigrow" style="margin:11px 0 0">
+        <button class="bigbtn pri" id="bFwBuiltin">用内置世界</button>
+        <button class="bigbtn sec" id="bFwOriginal">装载真·原版</button>
+      </div>
+    </div>
+    <div class="note">
+      <b>两个世界盒子。</b>「内置世界」是框架自带的，开箱即用；「真·原版」是你手机里的正版
+      《世界盒子》(com.mkarpenko.worldbox)。按「资源」页的引导给正版装上 NML 模组框架后，
+      AI 指令能进到游戏进程内部——和电脑端官方模组装法是同一套。
+    </div>
+  </div>
+
+  <!-- ============ 事件盒子 ============ -->
+  <div class="view" id="v-event">
+    <div class="card">
+      <h2>事件盒子 <span class="hint" id="evCount2">0 条事件</span></h2>
+      <p class="desc">框架里所有东西都靠事件说话：AI 指令、世界状态变化、模组开关、定时器都会发事件；
+        「当…就…」规则命中后自动让世界执行动作。规则存在手机里，重启不丢。</p>
+      <div class="log" id="evList" style="max-height:230px">加载中…</div>
+      <div class="bigrow" style="margin:11px 0 0">
+        <button class="bigbtn sec" id="bReplay">回放世界事件</button>
+        <button class="bigbtn sec" id="bEvClear">清空记录</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>「当…就…」规则 <span class="hint">自己设置</span></h2>
+      <div id="ruleList"></div>
+    </div>
+
+    <div class="card">
+      <h2>加一条规则</h2>
+      <div class="field"><label>什么时候触发</label>
+        <select id="rWhen">
+          <option value="world">世界状态变化时</option>
+          <option value="cmd">AI 听懂指令时</option>
+          <option value="act">有动作执行时</option>
+          <option value="mod">模组开关时</option>
+          <option value="game">装载游戏时</option>
+          <option value="timer">定时器</option>
+          <option value="any">任何事件</option>
+        </select></div>
+      <div class="field"><label>条件（例：<code style="color:var(--gold2)">pop&gt;80</code>、<code style="color:var(--gold2)">weather=rain</code>、定时器写 <code style="color:var(--gold2)">every=60</code>）</label>
+        <input id="rCond" placeholder="pop>80"></div>
+      <div class="field"><label>就做什么（中文指令）</label><input id="rAct" placeholder="下一场雨"></div>
+      <div class="field"><label>给它起个名</label><input id="rDesc" placeholder="人多了就下雨"></div>
+      <button class="bigbtn pri" id="bAddRule" style="width:100%">＋ 添加规则</button>
+    </div>
+
+    <div class="card">
+      <h2>手动发一个事件</h2>
+      <div class="field"><label>事件类型</label><input id="eType" value="custom"></div>
+      <div class="field"><label>数据（JSON，可留空）</label><input id="eData" placeholder='{"pop":120}'></div>
+      <button class="bigbtn sec" id="bEmit" style="width:100%">发出事件（会触发规则）</button>
+    </div>
+  </div>
+
+  <!-- ============ 模组包（对齐电脑端 NML） ============ -->
+  <div class="view" id="v-packs">
+    <div class="card">
+      <h2>已整合的模组包 <span class="hint" id="packCount">0 个</span></h2>
+      <p class="desc">和电脑端 <b>NeoModLoader</b> 一模一样：每个模组是一个文件夹，里面一份
+        <b>mod.json</b>，游戏/框架启动时自动扫描。关掉立刻不生效，也能自己粘贴或导入新的。</p>
+      <div id="packList"></div>
+    </div>
+    <div class="card">
+      <h2>模组放在哪</h2>
+      <div class="pathbox" id="packPath">读取中…</div>
+      <p class="desc" style="margin:10px 0 0">手机正版游戏装了 NML 之后，把上面这些文件夹整个复制到游戏自己的
+        mods 目录里，重启游戏就能加载；留在这里则由框架热加载，不用打补丁。</p>
+    </div>
+    <div class="card">
+      <h2>内置核心模组的 mod.json <span class="hint">可复制</span></h2>
+      <div class="pathbox" id="nmlJson" style="max-height:190px;overflow:auto">读取中…</div>
+      <button class="bigbtn sec" id="bCopyNml" style="width:100%;margin-top:10px">全选复制</button>
+    </div>
+    <div class="card">
+      <h2>装一个新模组包</h2>
+      <div class="field"><label>粘贴 mod.json 内容</label>
+        <textarea id="packJson" placeholder='{"id":"my.mod","name":"我的模组","version":"1.0.0","description":"...","actions":[{"id":"rain","hint":"下雨","kw":"下雨","target":"weather","value":"rain"}]}'></textarea></div>
+      <button class="bigbtn pri" id="bInstallPack" style="width:100%">＋ 粘贴安装</button>
+    </div>
+  </div>
+
+  <!-- ============ 资源 / 浏览器 ============ -->
+  <div class="view" id="v-src">
+    <div class="card">
+      <h2>⬇ 下载世界盒子（官方正版渠道）</h2>
+      <p class="desc">下面都是<b>官方</b>获取渠道，点一下用手机浏览器打开去下载安装。装好后回到应用，在「框架」页点<b>装载真·原版</b>就能在框架里运行。
+        本应用<b>不提供、不分发游戏本体</b>（含破解版），是否使用非官方版本由你自行决定并承担后果。</p>
+      <div class="field"><label>安卓 · Google Play（官方指定渠道，包名 com.mkarpenko.worldbox）</label>
+        <button class="bigbtn sec" data-u="https://play.google.com/store/apps/details?id=com.mkarpenko.worldbox" style="width:100%;font-size:13px;padding:13px">打开 Google Play 下载</button></div>
+      <div class="field"><label>官网 / 各平台入口</label>
+        <button class="bigbtn sec" data-u="https://www.superworldbox.com/" style="width:100%;font-size:13px;padding:13px">打开官网 superworldbox.com</button></div>
+      <div class="field"><label>电脑版 · Steam（官方支持模组）</label>
+        <button class="bigbtn sec" data-u="https://store.steampowered.com/app/1206560/WorldBox__God_Simulator/" style="width:100%;font-size:13px;padding:13px">打开 Steam 商店</button></div>
+    </div>
+
+    <div class="card">
+      <h2>从浏览器里找 <span class="hint">安装包与模组框架</span></h2>
+      <p class="desc">下面每条都是我实际查过的地址，点一下就用手机浏览器打开。
+        模组框架是玩家社区方案，只对你自己的正版用。</p>
+      <div class="bigrow" style="margin-bottom:8px">
+        <button class="bigbtn sec" data-s="世界盒子 官方 安装包 安卓">搜安装包</button>
+        <button class="bigbtn sec" data-s="neomodloader_mobile.dll 世界盒子 手机版">搜模组框架</button>
+      </div>
+      <div id="srcList"></div>
+    </div>
+
+    <div class="card">
+      <h2>手机怎么把模组装进框架 <span class="hint">参考电脑端 NML</span></h2>
+      <div class="guide" id="mobileGuide">读取中…</div>
+    </div>
+
+    <div class="card">
+      <h2>电脑端怎么装（对照）</h2>
+      <div class="guide" id="pcGuide">读取中…</div>
+    </div>
+
+    <div class="note">
+      <b>如实说明：</b>官方百科写的是「目前手机版无法安装模组」。手机端那套装法是社区给的：
+      给自己的正版游戏装 Lemon Loader / MelonLoader，再放 neomodloader_mobile.dll、开实验模式。
+      它会要求卸载重装游戏、会清存档，也有版本不匹配闪退的风险。本应用不替你改包、不重签名、不分发游戏本体。
+      不想折腾就用框架自带的内置世界，功能一样、开箱即用。
+    </div>
+  </div>
+
+  <!-- ============ 指挥 ============ -->
+  <div class="view" id="v-cmd">
+    <div class="bigrow">
+      <button class="bigbtn pri" id="bGo">▶ 打开世界盒子</button>
+      <button class="bigbtn sec" id="bBall">◉ 开悬浮球</button>
+    </div>
+
+    <div class="card">
+      <h2>对世界说一句话 <span class="hint">全中文 · 不用联网</span></h2>
+      <p class="desc">AI 听懂后，会在你真正的《世界盒子》里点对应按钮，改天气、放生物、扔陨石。按钮位置不对就去「动作」页校准一次。</p>
+      <div class="ask">
+        <input id="inp" placeholder="下一场雨 / 放一群羊 / 扔个陨石" autocomplete="off">
+        <button class="go" id="bSend">执行</button>
+      </div>
+      <div class="quick" id="quick"></div>
+      <div class="reply" id="reply"><span class="who">芝麻 AI</span><span id="replyTxt"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>三步就能用 <span class="hint">只做一次</span></h2>
+      <div class="bigrow" style="margin-bottom:8px">
+        <button class="bigbtn sec" id="bPermA">① 开 AI 操控</button>
+        <button class="bigbtn sec" id="bPermO">② 开悬浮窗</button>
+      </div>
+      <p class="desc" style="margin:0">③ 点上面的「打开世界盒子」进游戏，金色小球会浮在画面上，点它说话。手机没装游戏的话，<a href="javascript:void(0)" id="bInstall" style="color:var(--gold2)">点这里去装</a>。</p>
+    </div>
+
+    <div class="card">
+      <h2>运行日志 <span class="hint" id="logRef">自动刷新</span></h2>
+      <div class="log" id="log">加载中…</div>
+    </div>
+  </div>
+
+  <!-- ============ 模组 ============ -->
+  <div class="view" id="v-mods">
+    <div class="card">
+      <h2>已整合的模组 <span class="hint">点开关即用</span></h2>
+      <p class="desc">关掉某个模组，AI 就不再做那一类事。你也可以在「设置」里加自己的模组和动作。</p>
+      <div id="modList"></div>
+    </div>
+    <div class="note">
+      <b>这不是仿出来的游戏。</b>你手机里装的《世界盒子》(Super WorldBox) 原封不动地跑着，
+      芝麻 AI 只是和它待在同一个屏幕上，通过系统允许的手势去点游戏本来就有的按钮。
+    </div>
+  </div>
+
+  <!-- ============ 动作 ============ -->
+  <div class="view" id="v-acts">
+    <div class="card">
+      <h2>动作与位置 <span class="hint">自己设置</span></h2>
+      <p class="desc">每个动作 = 一串「点哪里」。点「校准」把红圈拖到游戏里真实按钮上，AI 以后就点那儿。换手机、换游戏版本都能重录。</p>
+      <div id="actList"></div>
+    </div>
+    <div class="card">
+      <h2>加一个自己的动作</h2>
+      <div class="field"><label>动作名字</label><input id="naName" placeholder="例如：造一座城堡"></div>
+      <div class="field"><label>说法关键词（用 | 分开）</label><input id="naKw" placeholder="城堡|造城|来个城"></div>
+      <div class="field"><label>点几下、点哪里（比例 0~1，一行一步：x,y,次数）</label>
+        <textarea id="naSteps" placeholder="0.50,0.92,1&#10;0.20,0.78,1&#10;0.50,0.45,3"></textarea></div>
+      <div class="field"><label>归到哪个模组</label><input id="naMod" value="自定义"></div>
+      <button class="bigbtn pri" id="bAdd" style="width:100%">＋ 添加并保存</button>
+    </div>
+  </div>
+
+  <!-- ============ 找图（自动识别图标） ============ -->
+  <div class="view" id="v-find">
+    <div class="card" style="border-color:rgba(124,224,143,.4)">
+      <h2>🚀 一键自动对齐 <span class="hint" style="color:var(--green)">点点一下就全搞定</span></h2>
+      <p class="desc">进到《世界盒子》，让底部工具栏显现，然后点下面这个按钮。它会<b>自己截图、自己找出所有工具按钮、按颜色猜出每个图标是什么、自动生成模板并对齐坐标</b>。你只要看一眼预览、把猜错的改一下，点「应用对齐」即可。</p>
+      <div class="bigrow" style="margin:0">
+        <button class="bigbtn pri" id="bAutoAlign">🚀 一键自动对齐</button>
+      </div>
+      <div id="alignResult" style="display:none;margin-top:14px">
+        <div class="hint" id="alignMode" style="margin-bottom:8px"></div>
+        <img id="alignPreview" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block" alt="自动识别预览">
+        <div id="alignButtons" style="margin-top:12px"></div>
+        <button class="bigbtn pri" id="bApplyAlign" style="width:100%;margin-top:12px">应用对齐</button>
+      </div>
+      <p class="hint" style="margin-top:10px">找不到游戏？<button class="linklike" onclick="ZM.openGame()">打开世界盒子</button> · 没开录制？<button class="linklike" onclick="ZM.requestScreenCapture()">去授权</button></p>
+    </div>
+
+    <div class="card">
+      <h2>🔍 自动找图 <span class="hint">让它自己找图案</span></h2>
+      <p class="desc">世界盒子是 Unity 游戏，系统读不到里面的按钮，所以以前按死坐标点经常点空。
+        <b>自动找图</b>换了个思路：先截取游戏画面，你框一下要找的图标，之后 AI 每次都自己到画面里比对、找到就点——换手机、换版本都不用重调。</p>
+      <div class="bigrow" style="margin:0">
+        <button class="bigbtn pri" id="bCap">① 开启屏幕录制</button>
+        <button class="bigbtn sec" id="bCapState">检测中</button>
+      </div>
+      <p class="hint" id="capTip" style="margin-top:10px">开启后，下面每个动作都能「图像校准」；开着屏幕录制时，<b>世界盒子要显示在屏幕上</b>。</p>
+    </div>
+
+    <div class="card">
+      <h2>给动作校准图标 <span class="hint" id="findHint">下面每个动作点一下</span></h2>
+      <p class="desc">进到游戏对应界面（让按钮出现在屏幕上），点「图像校准」→ 截屏 → 手指框住那个按钮 → 保存。之后这个动作就靠图像自己找。</p>
+      <div id="findList"></div>
+    </div>
+
+    <div class="card">
+      <h2>自动找图循环 <span class="hint">悬浮窗常驻找图</span></h2>
+      <p class="desc">开哪个，悬浮窗就会每隔约 1.3 秒截图找一次那个图标并自动点（像自动点击器）。屏幕上会出现绿色框标出找到的位置。</p>
+      <div id="autoList"></div>
+    </div>
+
+    <div class="note">
+      <b>怎么用最顺：</b>① 点「开启屏幕录制」授权 → ② 进游戏，把要用的工具按钮显示出来 → ③ 回这里给动作「图像校准」框一下 → ④ 说话或直接开「自动找图循环」。
+      屏幕录制权限是手机系统给的，本应用只截屏比对、不录不传。
+    </div>
+  </div>
+
+  <!-- ============ 自动操作（v8 通用） ============ -->
+  <div class="view" id="v-auto">
+    <div class="card" style="border-color:rgba(255,177,92,.35)">
+      <h2>🤖 自动操作 <span class="hint" style="color:var(--gold2)">你给的权限，现在真能用了</span></h2>
+      <p class="desc">之前无障碍只会被死坐标戳屏幕——因为《世界盒子》是 Unity 游戏读不到按钮。
+        现在升级成<b>通用自动操作引擎</b>：对普通 App（微信、设置、任何应用）能<b>读懂界面上的文字和按钮</b>，按名字找按钮点、自动填字、自动打开应用；对游戏仍用截图找图。</p>
+      <div class="bigrow" style="margin:0">
+        <button class="bigbtn sec" id="bAccState">检测权限</button>
+        <button class="bigbtn pri" id="bOpenAcc">开启自动操作权限</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>一句话自动跑 <span class="hint">说一串，它做一串</span></h2>
+      <p class="desc">用「然后/再/，」把动作连起来。支持：打开××、点击××、输入××、返回、主页、等×秒、上/下/左/右滑、搜索××。</p>
+      <div class="row"><input id="autoCmd" placeholder="例如：打开设置，然后点搜索，输入wifi"></div>
+      <button class="bigbtn pri" id="bAutoRun" style="width:100%;margin-top:9px">▶ 自动执行</button>
+      <div id="autoQuick" style="margin-top:11px"></div>
+    </div>
+
+    <div class="card">
+      <h2>看看它现在"看见"什么 <span class="hint">当前屏幕控件</span></h2>
+      <p class="desc">点一下抓取当前界面的按钮/文字，确认它真能读懂别人的 App。</p>
+      <button class="bigbtn sec" id="bDumpUI" style="width:100%">🔎 读取当前界面</button>
+      <div id="uiDump" class="hint" style="margin-top:10px;max-height:220px;overflow:auto;line-height:1.7"></div>
+    </div>
+
+    <div class="card">
+      <h2>演示一遍，自动复现 <span class="hint">录一次，永久用</span></h2>
+      <p class="desc">点「开始演示」，屏幕会铺一层录制层；你<b>手动</b>把流程点一遍（它会同步转发给下面的 App），点右上角结束并取名保存。以后一键/定时就能让它照着做。</p>
+      <div class="bigrow" style="margin:0">
+        <button class="bigbtn pri" id="bRecStart">● 开始演示</button>
+        <button class="bigbtn sec" id="bRecStop">结束并保存</button>
+      </div>
+      <div class="row" style="margin-top:10px"><input id="recName" placeholder="任务名，例如：打卡"></div>
+      <div id="taskList" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>快捷按钮 <span class="hint">一个键一个动作</span></h2>
+      <div class="grid2" id="quickOps"></div>
+    </div>
+  </div>
+
+  <!-- ============ 创作（图片/视频） ============ -->
+  <div class="view" id="v-create">
+    <div class="card" style="border-color:rgba(124,224,143,.35)">
+      <h2>🎨 AI 创作 <span class="hint" style="color:var(--green)">图片 · 视频</span></h2>
+      <p class="desc">输入你想画的画面，一键生成。<b>不依赖外部付费接口</b>：能连上 AI 时用大模型出图，连不上时自动用本地引擎生成同主题的高档渐变艺术图，<b>永远出得来</b>。视频把文字分镜做成竖屏短片。</p>
+    </div>
+
+    <div class="card">
+      <h2>生成图片</h2>
+      <div class="row"><textarea id="imgPrompt" rows="2" placeholder="描述画面，例如：赛博朋克城市夜景，霓虹灯"></textarea></div>
+      <div class="row" style="margin-top:8px">
+        <select id="imgRatio"><option value="9:16">竖屏 9:16</option><option value="1:1">方形 1:1</option><option value="16:9">横屏 16:9</option></select>
+      </div>
+      <button class="bigbtn pri" id="bGenImg" style="width:100%;margin-top:9px">🖼 生成图片</button>
+      <div id="imgResult" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>生成视频</h2>
+      <p class="desc">一句一句写分镜，用「。」或换行分开，最多 8 幕。</p>
+      <div class="row"><textarea id="vidScript" rows="3" placeholder="春天来了，万物复苏。小鱼在河里游。太阳升起来。"></textarea></div>
+      <button class="bigbtn pri" id="bGenVid" style="width:100%;margin-top:9px">🎬 生成视频</button>
+      <div id="vidResult" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- ============ 设置 ============ -->
+  <div class="view" id="v-set">
+    <div class="card">
+      <h2>基本设置</h2>
+      <div class="field"><label>游戏包名（真正的世界盒子）</label><input id="cPkg"></div>
+      <div class="field"><label>中文理解引擎</label>
+        <select id="cEngine">
+          <option value="local">手机自带（不用联网，永远能用）</option>
+          <option value="cloud">我自己的云端 AI</option>
+        </select></div>
+      <div class="field" id="cloudBox" style="display:none"><label>云端 AI 地址</label><input id="cCloud" placeholder="https://…"></div>
+      <div class="grid2">
+        <div class="field"><label>悬浮球大小</label>
+          <div class="range"><input type="range" id="cSize" min="40" max="90"><span id="cSizeV">56</span></div></div>
+        <div class="field"><label>悬浮球透明度</label>
+          <div class="range"><input type="range" id="cAlpha" min="40" max="100"><span id="cAlphaV">92</span></div></div>
+      </div>
+      <div class="field"><label>连点间隔（毫秒）</label>
+        <div class="range"><input type="range" id="cGap" min="120" max="900" step="20"><span id="cGapV">420</span></div></div>
+      <div class="saverow"><button class="bigbtn pri" id="bSave" style="flex:2">保存设置</button>
+        <button class="bigbtn sec" id="bReset" style="flex:1">恢复默认</button></div>
+    </div>
+
+    <div class="card">
+      <h2>电脑版 · 真正装进游戏内部</h2>
+      <div class="note" id="pcMod" style="margin:0;white-space:pre-line"></div>
+    </div>
+
+    <div class="card">
+      <h2>关于这个应用</h2>
+      <p class="desc">芝麻锤 · 框架容器，版本 8.1.0。框架里内置世界盒子、事件盒子与模组包，新增「通用自动操作 + 自动找图 + AI创作」：首页顶部与悬浮球都能一键生成图片/视频。能读懂普通App按钮自动点，截图识别让你框一次图标AI自己找，还能一键生成图片视频。全部中文，设置都存在你自己手机里，不上传任何东西。AI 只在你发出指令或规则被触发时才动作。</p>
+      <div class="bigrow"><button class="bigbtn sec" id="bPc">看电脑内置模组说明</button></div>
+    </div>
+  </div>
+
+  <div class="foot">芝麻锤 · 框架容器 v8.1　|　内置世界盒子 · 自动操作 · 找图 · AI创作<br>不修改、不重打包、不分发游戏本体；原版游戏只从官方渠道获取</div>
+</div>
+
+<!-- ============ 免责协议（首次打开必读） ============ -->
+<div class="modal-mask hide" id="agreeMask">
+  <div class="modal">
+    <h3>⚠ 免责协议（请先读完再使用）</h3>
+    <p>1. 本应用是一个<b>框架容器</b>：里面内置一个独立运行、可被 AI 直接控制内部对象的「世界盒子」演示，开箱即用、断网可玩，它<b>不是</b>商业游戏《WorldBox》本身，也不包含其代码与素材。</p>
+    <p>2. 本应用<b>不提供、不托管、不分发任何商业游戏的安装包或破解版</b>。无论是否正版，获取游戏请一律通过官方渠道（官网 / 应用商店 / Steam）；是否使用非官方版本由你自行决定，并自行承担一切相应责任与后果。</p>
+    <p>3. 本应用对「装载真·原版」仅采用系统允许的无障碍 / 悬浮窗方式去操作游戏原有按钮，<b>不修改、不重打包、不破解</b>游戏本体；模组只作用于你自己拥有的正版游戏。</p>
+    <p>4. 使用本应用即表示你已了解并同意以上全部内容，并自行承担使用过程中的所有风险。</p>
+    <button class="bigbtn pri" id="bAgree" style="width:100%">我已知晓并同意</button>
+  </div>
+</div>
+
+<script>
+/* ---------- 原生桥（浏览器预览时用模拟数据） ---------- */
+(function(){
+  if (window.ZM && window.ZM.cfg) return;
+  var DEF = {
+    gamePkg:"com.mkarpenko.worldbox", engine:"local", cloudUrl:"",
+    ballSize:56, ballAlpha:0.92, gap:420, version:"8.1.0",
+    mods:[
+      {id:"天气",icon:"🌦",desc:"下雨、天晴、打雷、下雪",on:true},
+      {id:"生物",icon:"🐑",desc:"放羊、狼、人、兽人、精灵",on:true},
+      {id:"灾难",icon:"☄",desc:"陨石、龙卷风、地震、火、闪电",on:true},
+      {id:"文明",icon:"🏰",desc:"开战、和平、加速、暂停",on:true},
+      {id:"地形",icon:"⛰",desc:"造山、种树",on:true},
+      {id:"输入",icon:"👆",desc:"直接点地图、连点",on:true},
+      {id:"存档",icon:"💾",desc:"保存游戏进度",on:true},
+      {id:"自定义",icon:"⭐",desc:"你自己加的模组",on:true}
+    ],
+    actions:[
+      {id:"rain",name:"下一场雨",icon:"🌧",kw:"下雨|来场雨|下一场雨",mod:"天气",on:true,custom:false,
+       steps:[{x:.30,y:.92,repeat:1,tip:"天气分类"},{x:.18,y:.80,repeat:1,tip:"雨云"},{x:.50,y:.45,repeat:1,tip:"地图"}]},
+      {id:"sheep",name:"放一群羊",icon:"🐑",kw:"放.*羊|一群羊|羊",mod:"生物",on:true,custom:false,
+       steps:[{x:.50,y:.92,repeat:1,tip:"生物分类"},{x:.14,y:.78,repeat:1,tip:"羊"},{x:.50,y:.42,repeat:8,tip:"地图连点"}]},
+      {id:"meteor",name:"扔个陨石",icon:"☄",kw:"陨石|流星|砸一下",mod:"灾难",on:true,custom:false,
+       steps:[{x:.70,y:.92,repeat:1,tip:"灾难分类"},{x:.14,y:.78,repeat:1,tip:"陨石"},{x:.50,y:.42,repeat:1,tip:"地图"}]},
+      {id:"speed",name:"时间快一点",icon:"⏩",kw:"加速|快点|快进",mod:"文明",on:true,custom:false,
+       steps:[{x:.06,y:.08,repeat:3,tip:"速度按钮"}]}
+    ],
+    quick:["下一场雨","放一群羊","扔个陨石","时间快一点","天晴","来个龙卷风","暂停"]
+  };
+  var store = null;
+  try { store = localStorage.getItem("zm_cfg_demo"); } catch(e){}
+  var cfg = store ? JSON.parse(store) : DEF;
+  var PERM = {accessibility:true, overlay:true, game:true, overlayOn:false};
+  var LINES = ["[12:00:01] 芝麻锤·世界盒子 AI 已启动","[12:00:02] 已检测到真正的《世界盒子》","[12:00:03] AI 操控已连接：现在可以操作真正的游戏了"];
+  window.__mock = {cfg:cfg,perm:PERM,lines:LINES};
+  window.ZM = {
+    version:function(){return "8.1.0"},
+    cfg:function(){return JSON.stringify(window.__mock.cfg)},
+    saveCfg:function(j){window.__mock.cfg=JSON.parse(j);try{localStorage.setItem("zm_cfg_demo",j)}catch(e){}},
+    run:function(t){
+      var c=window.__mock.cfg, hit=null, n=1;
+      var parts=t.split(/再|然后|接着|，|,|、/);
+      for(var i=0;i<parts.length;i++){
+        var s=parts[i];
+        for(var k=0;k<c.actions.length;k++){
+          var a=c.actions[k]; if(!a.on)continue;
+          try{ if(new RegExp(a.kw,"i").test(s)){hit=a;break;} }catch(e){}
+        }
+        if(hit)break;
+      }
+      var m=t.match(/(\d+)\s*(只|个|群)/); if(m)n=parseInt(m[1]);
+      else if(/一群|一堆|好多/.test(t))n=8; else if(/几只|几个/.test(t))n=3;
+      var r = hit ? "好，"+hit.name+(n>1?" ×"+n:"")+"。已经在游戏里点好了。"
+                  : "这句我还没学会。可以在「动作」页自己加一条。";
+      window.__mock.lines.push("[刚刚] 听懂了：「"+t+"」→ "+(hit?hit.name:"没匹配"));
+      return JSON.stringify({reply:r,ok:!!hit,steps:hit?3:0});
+    },
+    logs:function(){return JSON.stringify(window.__mock.lines)},
+    perm:function(){return JSON.stringify(window.__mock.perm)},
+    gameInstalled:function(){return true},
+    openGame:function(){say("（预览模式）已打开真正的《世界盒子》")},
+    installGame:function(){say("（预览模式）已打开商店")},
+    requestAccessibility:function(){say("（预览模式）去系统设置开启无障碍")},
+    requestOverlay:function(){say("（预览模式）去系统设置开启悬浮窗")},
+    startOverlay:function(){window.__mock.perm.overlayOn=true;say("悬浮球已打开");window.__zmRefresh&&window.__zmRefresh()},
+    stopOverlay:function(){window.__mock.perm.overlayOn=false;say("悬浮球已收起");window.__zmRefresh&&window.__zmRefresh()},
+    calibrate:function(id,step){say("校准：把红圈拖到游戏按钮上，点「记住这个位置」（预览模式不显示准星）")},
+    tapTest:function(){},
+    addAction:function(name,kw,steps,mod){
+      var a={id:"u"+Date.now(),name:name,icon:"⭐",kw:kw,steps:JSON.parse(steps),mod:mod||"自定义",on:true,custom:true};
+      window.__mock.cfg.actions.push(a); ZM.saveCfg(JSON.stringify(window.__mock.cfg)); renderActs(); say("已添加动作「"+name+"」");
+    },
+    delAction:function(id){
+      window.__mock.cfg.actions=window.__mock.cfg.actions.filter(function(a){return a.id!==id});
+      ZM.saveCfg(JSON.stringify(window.__mock.cfg)); renderActs();
+    },
+    setMod:function(id,on){window.__mock.cfg.mods.forEach(function(m){if(m.id===id)m.on=on});ZM.saveCfg(JSON.stringify(window.__mock.cfg))},
+    pcMod:function(){return "【电脑版·真正装进游戏内部】\n在 Steam 正版《WorldBox》里：\n1. 设置 → 打开「实验模式」\n2. 装 NeoModLoader 模组加载器\n3. 把 芝麻锤AI模组.cs 放进 Mods 文件夹\n4. 启动游戏，模组在游戏内部开本地端口，AI 直接调用游戏对象\n这时 AI 不是「点屏幕」，而是和游戏住在同一个进程里。\n模组源码与一键放置脚本在应用下载页，全程中文。"},
+    toast:function(){}, finish:function(){},
+    /* ---- 框架 / 事件盒子 / 模组包 / 资源（预览模式） ---- */
+    detect:function(){return JSON.stringify({gameInstalled:false,gameVersion:"",pkg:"com.mkarpenko.worldbox",mode:"builtin",
+      eventRules:3,events:window.__ev.length,mods:3,frameworkModsDir:"/data/user/0/com.zhima.worldboxai/files/mods",
+      nmlModsDir:"Android/data/com.mkarpenko.worldbox/files/mods",melonModsDir:"MelonLoader/com.mkarpenko.worldbox/Mods",
+      accessibility:true})},
+    mount:function(m){window.__mock.mode=m;say("已装载："+(m==="builtin"?"内置世界盒子":"真正的《世界盒子》"))},
+    sources:function(){return JSON.stringify([
+      {group:"官方安装包",name:"世界盒子官网",desc:"作者官网，确认最新版号与各平台入口",url:"https://www.superworldbox.com/"},
+      {group:"官方安装包",name:"安卓正版 · Google Play",desc:"官方指定安卓渠道，包名 com.mkarpenko.worldbox",url:"https://play.google.com/store/apps/details?id=com.mkarpenko.worldbox"},
+      {group:"官方安装包",name:"电脑版 · Steam",desc:"PC 正版，官方支持模组",url:"https://store.steampowered.com/app/1206560/"},
+      {group:"手机模组框架",name:"Lemon Loader 安卓版",desc:"Unity Mono 模组运行时，装 NML 的前置",url:"https://gamebanana.com/mods/656702"},
+      {group:"手机模组框架",name:"NeoModLoader 官方仓库",desc:"README 明确有 Android version",url:"https://github.com/WorldBoxOpenMods/ModLoader"},
+      {group:"手机模组框架",name:"NML 中文介绍",desc:"简体中文 README",url:"https://github.com/WorldBoxOpenMods/ModLoader/blob/master/README.cz.md"},
+      {group:"模组与资料",name:"中文百科 · 常见问题",desc:"官方口径：手机版无法安装模组",url:"https://wb.miraheze.org/wiki/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98"},
+      {group:"模组与资料",name:"Steam 创意工坊",desc:"电脑版 NML 模组，格式与手机端通用",url:"https://steamcommunity.com/app/1206560/workshop/"}
+    ])},
+    mobileGuide:function(){return "【手机端：把模组框架装进真正的《世界盒子》】\n思路和电脑端一样：电脑端把 NeoModLoader.dll 放进 mods 文件夹；手机端只是多一步，先装 Lemon Loader 运行时。\n\n先说清楚：\n· 官方百科写的是「目前手机版无法安装模组」，下面是社区办法。\n· 只对你自己的正版游戏做，本应用不提供安装包、不替你改包。\n· 打补丁会要求卸载重装，会清存档，先备份。\n\n1. 确认已装正版，备份存档。\n2. 装 Lemon Loader / MelonLoader，给全部文件权限。\n3. 选世界盒子 → Patch with Local Unity Dependencies → 选 arm64 依赖包。\n4. 按提示卸载重装游戏，生成 MelonLoader/com.mkarpenko.worldbox/ 目录。\n5. 建 Mods 文件夹，放 neomodloader_mobile.dll。\n6. 进游戏开「实验模式」，重进，底部出现 NML 图标。\n7. 之后装模组和电脑端一样：模组文件夹放进 mods，重启游戏。\n\nNML 官方 README 原文：「Use a suitable Mono mod loader for worldbox, like FusionCore; Move NeoModLoader.dll to <Persistentdata>/mods; enable experimental mode and start the game.」"},
+    pcGuide:function(){return "【电脑端：真正装进游戏进程内部】\n1. Steam 正版 → 设置 → 打开「实验模式」。\n2. NeoModLoader.dll 放进 GAMEPATH/worldbox_Data/StreamingAssets/mods。\n3. 模组文件夹（含 mod.json）放进同一个 mods 目录，启动自动扫描。\n4. NML 在游戏内出现图标，模组被加载进游戏进程，直接调用内部对象。"},
+    openUrl:function(u){say("（预览模式）已用浏览器打开："+u)},
+    browserSearch:function(k){say("（预览模式）搜索："+k)},
+    events:function(){return JSON.stringify(window.__ev)},
+    rules:function(){return JSON.stringify(window.__rules)},
+    addRule:function(w,c,a,d){window.__rules.push({id:"u"+Date.now(),when:w,cond:c,act:a,desc:d||"当 "+c+" 就 "+a,enabled:true,builtin:false});say("规则已加上")},
+    delRule:function(id){window.__rules=window.__rules.filter(function(r){return r.id!==id})},
+    setRule:function(id,on){window.__rules.forEach(function(r){if(r.id===id)r.enabled=on})},
+    emit:function(t,d){window.__ev.push({t:new Date().toTimeString().slice(0,8),type:t,name:"手动事件："+t,data:JSON.parse(d||"{}"),seq:window.__ev.length+1});say("事件已发出")},
+    replay:function(){return JSON.stringify(window.__ev.filter(function(e){return e.type==="world"}))},
+    clearEvents:function(){window.__ev.length=0;say("事件记录已清空")},
+    eventTick:function(){},
+    lastEvent:function(){return window.__ev.length?JSON.stringify(window.__ev[window.__ev.length-1]):"{}"},
+    mods:function(){return JSON.stringify(window.__packs)},
+    modToggle:function(f,on){window.__packs.forEach(function(m){if(m.folder===f)m.enabled=on})},
+    modRemove:function(f){window.__packs=window.__packs.filter(function(m){return m.folder!==f})},
+    modInstallJson:function(j){try{var m=JSON.parse(j);m.folder=m.id;m.enabled=true;m.builtin=false;window.__packs.push(m);say("模组包已安装："+m.name)}catch(e){say("mod.json 格式不对")}},
+    modInstallZipB64:function(){say("（预览模式）zip 导入")},
+    modTable:function(){
+      var T={
+        rain:{id:"rain",hint:"下一场雨",kw:"下一场雨|下场雨|下雨|来场雨|降雨|雨天",target:"weather",value:"rain",mod:"zhima.ai.eventbox"},
+        sun:{id:"sun",hint:"天晴",kw:"天晴|放晴|停雨|出太阳|别下了",target:"weather",value:"sun",mod:"zhima.ai.eventbox"},
+        sheep:{id:"sheep",hint:"放一群羊",kw:"放.*羊|一群羊|羊",target:"spawn",value:"sheep",mod:"zhima.ai.eventbox"},
+        wolf:{id:"wolf",hint:"放几只狼",kw:"放.*狼|狼",target:"spawn",value:"wolf",mod:"zhima.ai.eventbox"},
+        meteor:{id:"meteor",hint:"扔个陨石",kw:"陨石|流星|砸一下|天降",target:"disaster",value:"meteor",mod:"zhima.ai.eventbox"},
+        tornado:{id:"tornado",hint:"来个龙卷风",kw:"龙卷风|旋风",target:"disaster",value:"tornado",mod:"zhima.ai.eventbox"},
+        war:{id:"war",hint:"让他们打起来",kw:"开战|打仗|战争|宣战",target:"civ",value:"war",mod:"zhima.ai.eventbox"},
+        peace:{id:"peace",hint:"别打了",kw:"和平|别打|停战",target:"civ",value:"peace",mod:"zhima.ai.eventbox"},
+        speed:{id:"speed",hint:"时间快一点",kw:"加速|快点|快一点|快进|时间.*快|快些",target:"time",value:"fast",mod:"zhima.ai.eventbox"},
+        pause:{id:"pause",hint:"暂停",kw:"暂停|停一下",target:"time",value:"pause",mod:"zhima.ai.eventbox"},
+        snow:{id:"snow",hint:"下雪",kw:"下雪|雪|冬天",target:"weather",value:"snow",mod:"zhima.mods.weather"},
+        lightning:{id:"lightning",hint:"打雷闪电",kw:"打雷|闪电|雷",target:"weather",value:"storm",mod:"zhima.mods.weather"},
+        acid:{id:"acid",hint:"下酸雨",kw:"酸雨",target:"weather",value:"acid",mod:"zhima.mods.weather"},
+        human:{id:"human",hint:"造几个人",kw:"放.*人|造.*人|人类|村民",target:"spawn",value:"human",mod:"zhima.mods.creatures"},
+        orc:{id:"orc",hint:"放兽人",kw:"兽人|orc",target:"spawn",value:"orc",mod:"zhima.mods.creatures"},
+        elf:{id:"elf",hint:"放精灵",kw:"精灵|elf",target:"spawn",value:"elf",mod:"zhima.mods.creatures"},
+        dragon:{id:"dragon",hint:"放条龙",kw:"龙|dragon",target:"spawn",value:"dragon",mod:"zhima.mods.creatures"}
+      };
+      var off={};window.__packs.forEach(function(p){if(!p.enabled)off[p.id]=true});
+      var o={};for(var k in T)if(!off[T[k].mod])o[k]=T[k];
+      return JSON.stringify(o);
+    },
+    nmlModJson:function(){return '{\n  "name": "芝麻锤 AI 事件模组",\n  "id": "zhima.ai.eventbox",\n  "version": "2.0.0",\n  "author": "芝麻锤",\n  "description": "中文指令→世界盒子内部对象；电脑端与手机端 NML 通用",\n  "dependencies": [],\n  "actions": [\n    { "id": "rain", "hint": "下一场雨", "kw": "下雨", "target": "weather", "value": "rain" }\n  ]\n}'},
+    modsDir:function(){return "/data/user/0/com.zhima.worldboxai/files/mods"},
+    deliver:function(){}
+  };
+  /* ---- 自动找图（预览模式模拟） ---- */
+  window.ZM.requestScreenCapture=function(){say("（预览模式）已申请屏幕录制权限，真机才弹授权框")};
+  window.ZM.openCapture=function(id){say("（预览模式）打开取图校准：截一张图、框出「"+id+"」的图标")};
+  window.ZM.hasTemplate=function(id){return !!window.__tpl[id]};
+  window.ZM.visionState=function(){return JSON.stringify({capture:!!window.__tpl, accessibility:true})};
+  window.ZM.setAutoFind=function(id,on){window.__auto=on?id:null;say(on?("（预览模式）已开自动找图："+id):"（预览模式）已关自动找图")};
+  window.ZM.locateTest=function(id){return JSON.stringify(window.__tpl[id]?{found:true,x:100,y:200,w:40,h:40,conf:0.93}:{found:false,reason:"（预览模式）没图"});};
+  window.__tpl={}; window.__auto=null;
+  window.ZM.__markTpl=function(id){window.__tpl[id]=true};
+  window.ZM.actionOptions=function(){return JSON.stringify([
+    {id:"rain",name:"下一场雨"},{id:"sun",name:"天晴"},{id:"sheep",name:"放一群羊"},
+    {id:"meteor",name:"扔个陨石"},{id:"tree",name:"种点树"},{id:"fire",name:"放把火"}
+  ])};
+  window.ZM.autoAlign=function(){return JSON.stringify({ok:true,mode:"自动检测（预览模拟）",
+    preview:"",buttons:[{id:"a1",x:10,y:100,w:40,h:46,cx:30,cy:123,guess:"rain",guessName:"蓝色（雨？）",color:"#4a7fd0"},
+    {id:"a2",x:70,y:100,w:40,h:46,cx:90,cy:123,guess:"tree",guessName:"绿色（树？）",color:"#4a9a5c"},
+    {id:"a3",x:130,y:100,w:40,h:46,cx:150,cy:123,guess:"meteor",guessName:"红色（灾难？）",color:"#c05040"}]})};
+  window.ZM.applyAlign=function(j){try{var a=JSON.parse(j);a.forEach(function(x){if(x.action)window.__tpl[x.action]=true});return JSON.stringify({ok:true,count:a.filter(function(x){return x.action}).length})}catch(e){return JSON.stringify({ok:false,reason:""+e})}};
+  /* ---- 自动操作 / 创作（预览模式模拟） ---- */
+  window.ZM.dumpUI=function(){return JSON.stringify([
+    {text:"设置",clickable:true,x:100,y:200},{text:"搜索",clickable:true,x:200,y:120},
+    {text:"WLAN",clickable:true,x:150,y:300},{text:"蓝牙",clickable:true,x:150,y:360},{text:"关于手机",clickable:true,x:150,y:420}])};
+  window.ZM.clickText=function(s){say("（预览）自动点击："+s);return true};
+  window.ZM.inputText=function(k,v){say("（预览）自动填入："+v);return true};
+  window.ZM.pressBack=function(){say("（预览）返回")};window.ZM.pressHome=function(){say("（预览）主页")};
+  window.ZM.pressRecents=function(){say("（预览）最近任务")};window.ZM.pressNotifications=function(){say("（预览）通知栏")};
+  window.ZM.autoRun=function(t){say("（预览）自动执行："+t);return JSON.stringify({ok:true,count:(t.split(/[，,然后]/).length)})};
+  window.ZM.startRecord=function(){say("（预览）演示录制已开")};window.ZM.isRecording=function(){return false};
+  window.ZM.stopRecord=function(n){say("（预览）已存任务："+n);return JSON.stringify({ok:true,count:5})};
+  window.ZM.runTask=function(n){say("（预览）复现任务："+n);return JSON.stringify({ok:true})};
+  window.ZM.listTasks=function(){return JSON.stringify([{name:"示例任务",steps:5}])};
+  window.ZM.deleteTask=function(){};
+  window.ZM.makeImage=function(p,r){return JSON.stringify({ok:true,path:"/preview/art.jpg"})};
+  window.ZM.makeVideo=function(s){return JSON.stringify({ok:true,path:"/preview/vid.webm"})};
+  window.__ev=[{t:"12:00:01",type:"system",name:"事件盒子已启动",data:{},seq:1},
+               {t:"12:00:03",type:"world",name:"世界状态变化",data:{pop:24,weather:"sun"},seq:2}];
+  window.__rules=[
+    {id:"r_pop",when:"world",cond:"pop>80",act:"下一场雨",desc:"当人口超过 80，就下一场雨",enabled:true,builtin:true},
+    {id:"r_fire",when:"world",cond:"fires>=3",act:"天晴吧",desc:"当着火超过 3 处，就自动放晴",enabled:true,builtin:true},
+    {id:"r_tick",when:"timer",cond:"every=60",act:"放一群羊",desc:"每隔 60 秒，放一群羊",enabled:true,builtin:true}
+  ];
+  window.__packs=[
+    {name:"芝麻锤 AI 事件模组",id:"zhima.ai.eventbox",version:"2.0.0",description:"中文指令→内部对象；订阅事件盒子",folder:"zhima.ai.eventbox",enabled:true,builtin:true,actions:[]},
+    {name:"天气扩展包",id:"zhima.mods.weather",version:"1.0.0",description:"多几种天气和天象",folder:"zhima.mods.weather",enabled:true,builtin:true,actions:[]},
+    {name:"生物扩展包",id:"zhima.mods.creatures",version:"1.0.0",description:"更多可放置的生物",folder:"zhima.mods.creatures",enabled:true,builtin:true,actions:[]}
+  ];
+  function say(s){var e=document.getElementById("reply");document.getElementById("replyTxt").textContent=s;e.classList.add("show")}
+})();
+
+/* ---------- 应用逻辑 ---------- */
+var $ = function(id){return document.getElementById(id)};
+var CFG = JSON.parse(ZM.cfg());
+var PERM = JSON.parse(ZM.perm());
+
+function save(){ ZM.saveCfg(JSON.stringify(CFG)); }
+function reply(t){ $("replyTxt").textContent = t; $("reply").classList.add("show"); }
+
+/* 页签 */
+function goTab(v){
+  var target=document.querySelector('.nav button[data-v="'+v+'"]');
+  if(!target)return;
+  document.querySelectorAll(".nav button").forEach(function(x){x.classList.remove("act")});
+  target.classList.add("act");
+  document.querySelectorAll(".view").forEach(function(x){x.classList.remove("show")});
+  $("v-"+v).classList.add("show");
+  try{target.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"})}catch(e){}
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".nav button").forEach(function(b){
+  b.onclick = function(){ goTab(b.dataset.v); };
+});
+/* 常驻创作入口 */
+if($("createBar")) $("createBar").onclick=function(){ goTab("create"); };
+/* 悬浮面板跳转过来时，原生调用这个函数 */
+window.__zmGo=function(v){ goTab(v); };
+
+/* 快捷指令 */
+function renderQuick(){
+  $("quick").innerHTML = "";
+  (CFG.quick||[]).forEach(function(q){
+    var b=document.createElement("button"); b.textContent=q;
+    b.onclick=function(){ $("inp").value=q; send(); };
+    $("quick").appendChild(b);
+  });
+}
+function send(){
+  var t=$("inp").value.trim(); if(!t){reply("先说一句，比如「下一场雨」。");return;}
+  var r=JSON.parse(ZM.run(t)); reply(r.reply); refreshLog();
+  $("inp").value="";
+  if(window.ZM.toast && r.ok) ZM.toast("已在游戏里执行");
+}
+$("bSend").onclick=send;
+$("inp").addEventListener("keydown",function(e){if(e.key==="Enter")send()});
+
+/* 主按钮 */
+function refreshPerm(){
+  try{PERM=JSON.parse(ZM.perm())}catch(e){}
+  setStat("sAcc","tAcc",PERM.accessibility,"已连接","未开启");
+  setStat("sOvl","tOvl",PERM.overlayOn,"已浮起","未开启");
+  setStat("sGame","tGame",PERM.game,"已安装","未安装");
+  $("bBall").textContent = PERM.overlayOn ? "◉ 收悬浮球" : "◉ 开悬浮球";
+  $("bBall").className = "bigbtn " + (PERM.overlayOn ? "done":"sec");
+  $("bPermA").className = "bigbtn " + (PERM.accessibility ? "done":"sec");
+  $("bPermA").textContent = PERM.accessibility ? "① AI 操控已开 ✓" : "① 开 AI 操控";
+}
+function setStat(box,txt,on,a,b){
+  $(box).classList.toggle("on",!!on); $(txt).textContent = on?a:b;
+}
+$("bGo").onclick=function(){ ZM.openGame(); if(CFG.autoOpenGame!==false) setTimeout(function(){ZM.startOverlay();setTimeout(refreshPerm,600)},900); };
+$("bBall").onclick=function(){ PERM.overlayOn?ZM.stopOverlay():ZM.startOverlay(); setTimeout(refreshPerm,500); };
+$("bPermA").onclick=function(){ ZM.requestAccessibility(); reply("在系统设置里找到「芝麻锤·世界盒子AI」，把开关打开，再回到这里。"); };
+$("bPermO").onclick=function(){ ZM.requestOverlay(); reply("把「允许显示在其他应用上层」打开，再回到这里。"); };
+$("bInstall").onclick=function(){ ZM.installGame(); };
+
+/* 模组 */
+function renderMods(){
+  var h=""; (CFG.mods||[]).forEach(function(m){
+    h+='<div class="mod"><div class="ic">'+m.icon+'</div><div class="tx"><b>'+m.id+'</b><small>'+m.desc+'</small></div>'+
+       '<button class="sw '+(m.on?"on":"")+'" data-id="'+m.id+'"></button></div>';
+  });
+  $("modList").innerHTML=h;
+  $("modList").querySelectorAll(".sw").forEach(function(s){
+    s.onclick=function(){
+      var m=(CFG.mods||[]).find(function(x){return x.id===s.dataset.id});
+      m.on=!m.on; save(); ZM.setMod(m.id,m.on); renderMods();
+    };
+  });
+}
+
+/* 动作 */
+function renderActs(){
+  var h=""; (CFG.actions||[]).forEach(function(a){
+    var vis=(a.vision || ZM.hasTemplate(a.id))?'<span class="tag" style="color:var(--green)">已图校</span>':'';
+    h+='<div class="act-item '+(a.on?"":"off")+'"><div class="act-head"><span class="ic">'+a.icon+'</span>'+
+       '<span class="nm">'+a.name+'</span>'+vis+'<span class="tag">'+a.mod+'</span>'+
+       '<button class="sw '+(a.on?"on":"")+'" data-a="'+a.id+'" style="width:42px;height:25px"></button></div>'+
+       '<div class="steps">';
+    (a.steps||[]).forEach(function(s,i){
+      h+='<div class="step"><span class="n">'+(i+1)+'</span><span class="t">'+s.tip+' · '+Math.round(s.x*100)+'%, '+Math.round(s.y*100)+'%'+(s.repeat>1?' · 连点'+s.repeat+'次':'')+'</span>'+
+         '<button class="cal" data-c="'+a.id+'" data-i="'+i+'">校准</button></div>';
+    });
+    h+='</div><div class="act-foot"><button data-t="'+a.id+'">试一下</button>'+
+       '<button data-img="'+a.id+'">📷 图像校准</button>'+
+       (a.custom?'<button class="danger" data-d="'+a.id+'">删除</button>':'<button data-c="'+a.id+'" data-i="0" class="recal">校准坐标</button>')+'</div></div>';
+  });
+  $("actList").innerHTML=h||'<div class="empty">还没有动作</div>';
+  $("actList").querySelectorAll("[data-a]").forEach(function(s){
+    s.onclick=function(){var a=CFG.actions.find(function(x){return x.id===s.dataset.a});a.on=!a.on;save();renderActs()};
+  });
+  $("actList").querySelectorAll("[data-c]").forEach(function(b){
+    b.onclick=function(){ ZM.calibrate(b.dataset.c, parseInt(b.dataset.i||"0"));
+      reply("坐标校准中：回到游戏画面，把红圈拖到「"+CFG.actions.find(function(x){return x.id===b.dataset.c}).name+"」这个按钮上，点「记住这个位置」。"); };
+  });
+  $("actList").querySelectorAll("[data-img]").forEach(function(b){
+    b.onclick=function(){var id=b.dataset.img; ZM.openCapture(id);
+      if(window.ZM.__markTpl)ZM.__markTpl(id);
+      reply("图像校准：截一张游戏画面，用手指框住「"+CFG.actions.find(function(x){return x.id===id}).name+"」那个按钮，点保存。以后 AI 自己找它点。"); };
+  });
+  $("actList").querySelectorAll("[data-t]").forEach(function(b){
+    b.onclick=function(){var a=CFG.actions.find(function(x){return x.id===b.dataset.t});reply(ZM.run(a.name).indexOf('"ok":true')>=0?"已试过「"+a.name+"」":"已试过「"+a.name+"」");refreshLog()};
+  });
+  $("actList").querySelectorAll("[data-d]").forEach(function(b){
+    b.onclick=function(){ ZM.delAction(b.dataset.d); CFG=JSON.parse(ZM.cfg()); renderActs(); };
+  });
+}
+$("bAdd").onclick=function(){
+  var name=$("naName").value.trim(), kw=$("naKw").value.trim();
+  if(!name||!kw){ ZM.toast("名字和说法都要填"); return; }
+  var steps=[];
+  $("naSteps").value.split("\n").forEach(function(l){
+    var p=l.split(/[,，\s]+/).filter(function(x){return x!==""});
+    if(p.length>=2) steps.push({x:parseFloat(p[0])||.5,y:parseFloat(p[1])||.5,repeat:parseInt(p[2])||1,tip:"自定义步骤"});
+  });
+  if(!steps.length) steps=[{x:.5,y:.5,repeat:1,tip:"默认位置"}];
+  ZM.addAction(name,kw,JSON.stringify(steps),$("naMod").value.trim()||"自定义");
+  CFG=JSON.parse(ZM.cfg()); renderActs();
+  $("naName").value="";$("naKw").value="";$("naSteps").value="";
+};
+
+/* ============ 找图 ============ */
+function renderFind(){
+  // 校准列表
+  var h=""; (CFG.actions||[]).forEach(function(a){
+    var vis=(a.vision||ZM.hasTemplate(a.id));
+    h+='<div class="mod"><div class="ic">'+(vis?"✅":"📷")+'</div><div class="tx"><b>'+a.name+'</b>'+
+       '<small>'+(vis?"已图像校准，靠画面自动找":"还没校准，点右边去框图标")+'</small></div>'+
+       '<button class="'+(vis?"bigbtn done":"bigbtn pri")+'" data-cap="'+a.id+'" style="min-height:38px;font-size:12px;padding:8px 14px">'+(vis?"重校准":"图像校准")+'</button></div>';
+  });
+  $("findList").innerHTML=h||'<div class="empty">还没有动作</div>';
+  $("findList").querySelectorAll("[data-cap]").forEach(function(b){
+    b.onclick=function(){var id=b.dataset.cap;ZM.openCapture(id);if(window.ZM.__markTpl)ZM.__markTpl(id);
+      reply("图像校准：截一张游戏画面，框住「"+CFG.actions.find(function(x){return x.id===id}).name+"」那个按钮，保存即可。");};
+  });
+
+  // 自动找图循环列表
+  var h2=""; (CFG.actions||[]).forEach(function(a){
+    var vis=(a.vision||ZM.hasTemplate(a.id));
+    h2+='<div class="mod"><div class="ic">'+(vis?"🔁":"⛔")+'</div><div class="tx"><b>自动点：'+a.name+'</b>'+
+        '<small>'+(vis?"已校准，可开循环":"先去图像校准才能开循环")+'</small></div>'+
+        '<button class="sw '+(window.__auto===a.id?"on":"")+'" data-auto="'+a.id+'" '+(vis?"":"disabled style='opacity:.4'")+'></button></div>';
+  });
+  $("autoList").innerHTML=h2||'<div class="empty">还没有动作</div>';
+  $("autoList").querySelectorAll("[data-auto]").forEach(function(s){
+    s.onclick=function(){
+      var id=s.dataset.auto; var on=!(window.__auto===id);
+      ZM.setAutoFind(id,on); renderFind();
+      if(on) reply("已开自动找图：「"+CFG.actions.find(function(x){return x.id===id}).name+"」，屏幕上会有绿框标出找到的位置。");
+      else reply("已关自动找图。");
+    };
+  });
+}
+function refreshFind(){
+  try{var d=JSON.parse(ZM.visionState());
+    var ready=d.capture;
+    $("bCapState").textContent=ready?"已开启 ✓":"未开启";
+    $("bCapState").className="bigbtn "+(ready?"done":"sec");
+    $("capTip").textContent=ready?"已开启屏幕录制，现在可以给动作校准、开自动找图了。":"还没开屏幕录制，先点「开启屏幕录制」授权。";
+  }catch(e){$("bCapState").textContent="检测中";}
+}
+$("bCap").onclick=function(){ ZM.requestScreenCapture(); reply("正在申请屏幕录制权限，系统会弹一个框，点「立即开始/允许」即可。"); setTimeout(refreshFind,1500); };
+
+/* ---- 一键自动对齐 ---- */
+var ALIGN_BTNS=[];
+function actionSelect(id){
+  var opts=JSON.parse(ZM.actionOptions());
+  var s=document.createElement("select");
+  var ph=document.createElement("option"); ph.value=""; ph.textContent="— 不选（跳过）—"; s.appendChild(ph);
+  opts.forEach(function(o){var e=document.createElement("option");e.value=o.id;e.textContent=o.name;s.appendChild(e)});
+  if(id)s.value=id;
+  return s;
+}
+$("bAutoAlign").onclick=function(){
+  var btn=$("bAutoAlign"); var old=btn.textContent;
+  btn.textContent="扫描中…（正在截图找按钮）"; btn.disabled=true;
+  setTimeout(function(){
+    var r; try{ r=JSON.parse(ZM.autoAlign()); }catch(e){ r={ok:false,reason:""+e}; }
+    btn.textContent=old; btn.disabled=false;
+    if(!r.ok){ reply("自动对齐没成功："+(r.reason||"未知原因")); return; }
+    ALIGN_BTNS=r.buttons||[];
+    $("alignPreview").src=r.preview;
+    $("alignMode").textContent="识别方式："+r.mode+" · 找到 "+ALIGN_BTNS.length+" 个按钮（绿框编号）";
+    var wrap=$("alignButtons"); wrap.innerHTML="";
+    ALIGN_BTNS.forEach(function(b,i){
+      var row=document.createElement("div"); row.className="align-row";
+      var num=document.createElement("div"); num.className="num"; num.textContent=b.id;
+      var sw=document.createElement("div"); sw.className="swatch"; sw.style.background=b.color;
+      var sel=actionSelect(b.guess); sel.dataset.idx=i;
+      row.appendChild(num); row.appendChild(sw); row.appendChild(sel);
+      wrap.appendChild(row);
+    });
+    $("alignResult").style.display="block";
+    reply("自己找好了 "+ALIGN_BTNS.length+" 个按钮，还按颜色猜了每个是什么。看一眼预览，把下拉框选对（猜错的改一下），再点「应用对齐」。");
+  }, 500);
+};
+$("bApplyAlign").onclick=function(){
+  var sels=$("alignButtons").querySelectorAll("select");
+  var arr=[];
+  sels.forEach(function(s){
+    var i=parseInt(s.dataset.idx); var b=ALIGN_BTNS[i];
+    arr.push({action:s.value, x:b.x, y:b.y, w:b.w, h:b.h});
+  });
+  var r; try{ r=JSON.parse(ZM.applyAlign(JSON.stringify(arr))); }catch(e){ r={ok:false,reason:""+e}; }
+  if(r.ok){ reply("✓ 自动对齐完成，已校准 "+r.count+" 个动作。现在说话 AI 就能自己找图标点了。"); CFG=JSON.parse(ZM.cfg()); renderActs(); renderFind(); }
+  else reply("应用失败："+(r.reason||""));
+};
+
+/* ============ 自动操作（v8） ============ */
+var AUTO_QUICK=["打开设置","回到主页","返回","下拉通知","点搜索","等2秒"];
+function renderQuickOps(){
+  $("autoQuick").innerHTML=AUTO_QUICK.map(function(s){return '<button class="quick-op" data-q="'+s+'">'+s+'</button>'}).join("");
+  $("autoQuick").querySelectorAll("[data-q]").forEach(function(b){
+    b.onclick=function(){ $("autoCmd").value=($("autoCmd").value?$("autoCmd").value+"，":"")+b.dataset.q; };
+  });
+  var ops=[["返回","pressBack"],["主页","pressHome"],["最近任务","pressRecents"],["通知栏","pressNotifications"]];
+  $("quickOps").innerHTML=ops.map(function(o){return '<button class="quick-op" data-op="'+o[1]+'">'+o[0]+'</button>'}).join("");
+  $("quickOps").querySelectorAll("[data-op]").forEach(function(b){
+    b.onclick=function(){ ZM[b.dataset.op](); reply("已执行："+b.textContent); };
+  });
+}
+function refreshAccState(){
+  try{var d=JSON.parse(ZM.perm());
+    $("bAccState").textContent=d.accessibility?"已开启 ✓":"未开启";
+    $("bAccState").className="bigbtn "+(d.accessibility?"done":"sec");
+  }catch(e){}
+}
+$("bOpenAcc").onclick=function(){ ZM.requestAccessibility(); reply("去系统设置打开「芝麻锤·世界盒子AI」的开关，回来就能自动操作各种 App 了。"); };
+$("bAutoRun").onclick=function(){
+  var cmd=$("autoCmd").value.trim(); if(!cmd){reply("先写一句要自动做的事");return;}
+  var r; try{r=JSON.parse(ZM.autoRun(cmd));}catch(e){r={ok:false,error:""+e};}
+  if(r.ok) reply("✓ 开始自动执行 "+r.count+" 步："+cmd+"（屏幕会自己动）");
+  else reply("没跑起来："+(r.reason||r.error||""));
+};
+$("bDumpUI").onclick=function(){
+  var arr; try{arr=JSON.parse(ZM.dumpUI());}catch(e){arr=[];}
+  var out=$("uiDump");
+  if(!arr||!arr.length){ out.innerHTML="当前界面没读到可操作控件（游戏画面属于这种情况，请用「找图」）。"; return; }
+  out.innerHTML=arr.slice(0,60).map(function(x){
+    var label=x.text||x.desc||x.id||"(无文字)";
+    return '<div class="ui-item"><b>'+escHtml(label)+'</b> · '+(x.clickable?"可点":x.editable?"可输入":"文字")+' @'+x.x+','+x.y+'</div>';
+  }).join("");
+  reply("读到 "+arr.length+" 个控件，能看懂这个界面了。");
+};
+function escHtml(s){return (s+"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+$("bRecStart").onclick=function(){ ZM.startRecord(); reply("演示录制已开：屏幕铺了层录制层，你手动操作一遍，点右上角结束。"); };
+$("bRecStop").onclick=function(){
+  var name=$("recName").value.trim()||"演示任务";
+  var r; try{r=JSON.parse(ZM.stopRecord(name));}catch(e){r={ok:false,reason:""+e};}
+  if(r.ok){reply("✓ 已存任务「"+name+"」共 "+r.count+" 步，以后一键复现。");renderTasks();}
+  else reply("保存失败："+(r.reason||""));
+};
+function renderTasks(){
+  var arr; try{arr=JSON.parse(ZM.listTasks());}catch(e){arr=[];}
+  if(!arr||!arr.length){$("taskList").innerHTML='<div class="hint">还没有任务，先演示一遍试试。</div>';return;}
+  $("taskList").innerHTML=arr.map(function(t){
+    return '<div class="task-item"><span class="nm">'+escHtml(t.name)+' · '+t.steps+'步</span>'+
+      '<button class="quick-op" style="padding:8px 14px" data-run="'+escHtml(t.name)+'">▶ 运行</button>'+
+      '<button class="quick-op" style="padding:8px 12px" data-del="'+escHtml(t.name)+'">删</button></div>';
+  }).join("");
+  $("taskList").querySelectorAll("[data-run]").forEach(function(b){
+    b.onclick=function(){var r;try{r=JSON.parse(ZM.runTask(b.dataset.run));}catch(e){r={ok:false};}
+      reply(r.ok?"✓ 正在复现「"+b.dataset.run+"」":"运行失败");};
+  });
+  $("taskList").querySelectorAll("[data-del]").forEach(function(b){
+    b.onclick=function(){ZM.deleteTask(b.dataset.del);renderTasks();};
+  });
+}
+
+/* ============ 创作（图片/视频） ============ */
+$("bGenImg").onclick=function(){
+  var p=$("imgPrompt").value.trim(); if(!p){reply("先描述你想画的画面");return;}
+  var box=$("imgResult"); box.innerHTML='<div class="hint">生成中…（首次约几秒）</div>';
+  setTimeout(function(){
+    var r; try{r=JSON.parse(ZM.makeImage(p,$("imgRatio").value));}catch(e){r={ok:false,error:""+e};}
+    if(r.ok) box.innerHTML='<img class="preview-img" src="file://'+r.path+'">'+
+      '<div class="hint" style="margin-top:8px">✓ 已生成并保存，长按图片可分享。</div>';
+    else box.innerHTML='<div class="hint">生成失败：'+escHtml(r.error||"")+'</div>';
+  }, 300);
+};
+$("bGenVid").onclick=function(){
+  var s=$("vidScript").value.trim(); if(!s){reply("先写视频分镜文字");return;}
+  var box=$("vidResult"); box.innerHTML='<div class="hint">制作中…（分镜较多时约十几秒）</div>';
+  setTimeout(function(){
+    var r; try{r=JSON.parse(ZM.makeVideo(s));}catch(e){r={ok:false,error:""+e};}
+    if(r.ok) box.innerHTML='<video class="preview-vid" src="file://'+r.path+'" controls playsinline></video>'+
+      '<div class="hint" style="margin-top:8px">✓ 视频已生成并保存。</div>';
+    else box.innerHTML='<div class="hint">生成失败：'+escHtml(r.error||"")+'</div>';
+  }, 300);
+};
+
+/* 设置 */
+function fillSet(){
+  $("cPkg").value=CFG.gamePkg||"";
+  $("cEngine").value=CFG.engine||"local";
+  $("cCloud").value=CFG.cloudUrl||"";
+  $("cloudBox").style.display=$("cEngine").value==="cloud"?"block":"none";
+  $("cSize").value=CFG.ballSize||56; $("cSizeV").textContent=CFG.ballSize||56;
+  $("cAlpha").value=Math.round((CFG.ballAlpha||.92)*100); $("cAlphaV").textContent=Math.round((CFG.ballAlpha||.92)*100);
+  $("cGap").value=CFG.gap||420; $("cGapV").textContent=CFG.gap||420;
+  $("pcMod").textContent=ZM.pcMod();
+}
+$("cEngine").onchange=function(){$("cloudBox").style.display=this.value==="cloud"?"block":"none"};
+$("cSize").oninput=function(){$("cSizeV").textContent=this.value};
+$("cAlpha").oninput=function(){$("cAlphaV").textContent=this.value};
+$("cGap").oninput=function(){$("cGapV").textContent=this.value};
+$("bSave").onclick=function(){
+  CFG.gamePkg=$("cPkg").value.trim()||"com.mkarpenko.worldbox";
+  CFG.engine=$("cEngine").value; CFG.cloudUrl=$("cCloud").value.trim();
+  CFG.ballSize=parseInt($("cSize").value); CFG.ballAlpha=parseInt($("cAlpha").value)/100;
+  CFG.gap=parseInt($("cGap").value);
+  save(); ZM.toast("设置已保存"); reply("设置已保存，下次说话就用新配置了。");
+};
+$("bReset").onclick=function(){
+  if(window.__mock){ /* 预览模式：恢复内置默认 */
+    try{localStorage.removeItem("zm_cfg_demo")}catch(e){}
+    location.reload(); return;
+  }
+  ZM.toast("长按或卸载重装可恢复出厂设置");
+};
+$("bPc").onclick=function(){ reply(ZM.pcMod().replace(/\n/g,"｜")) };
+
+/* 日志 */
+function refreshLog(){
+  try{
+    var a=JSON.parse(ZM.logs());
+    $("log").textContent = a.length? a.slice(-60).join("\n") : "还没有日志，说句话试试。";
+  }catch(e){ $("log").textContent="日志读取中…"; }
+}
+function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* ============ 框架容器 ============ */
+/* 同源，把内嵌框架页撑到内容真实高度，手机上一滚到底，不用在框里再滚 */
+$("fwFrame").addEventListener("load", function(){
+  try{
+    var d=this.contentDocument;
+    var h=Math.max(560, d.body.scrollHeight + 24);
+    this.style.height=h+"px";
+  }catch(e){}
+});
+function refreshFw(){
+  try{
+    var d=JSON.parse(ZM.detect());
+    $("fwStat").innerHTML =
+      '<span>装载：'+(d.mode==="builtin"?"内置世界盒子":"真正的《世界盒子》")+'</span>'+
+      '<span>事件 '+d.events+' 条</span><span>规则 '+d.eventRules+' 条</span>'+
+      '<span>模组包 '+d.mods+' 个</span>'+
+      '<span>原版游戏 '+(d.gameInstalled?"已安装 " + esc2(d.gameVersion||""):"未安装")+'</span>';
+  }catch(e){ $("fwStat").innerHTML='<span>框架状态读取中…</span>'; }
+}
+$("bFwBuiltin").onclick=function(){ ZM.mount("builtin"); refreshFw(); reply("已装载框架内置世界盒子，开箱即用、断网可玩。"); };
+$("bFwOriginal").onclick=function(){ ZM.mount("original"); try{ZM.openGame()}catch(e){}; refreshFw();
+  reply("已切换到真正的《世界盒子》。没装正版就去「资源」页找官方安装包；按引导装了 NML 后，AI 指令能进到游戏进程内部。"); };
+
+/* ============ 事件盒子 ============ */
+function renderRules(){
+  var a=[]; try{a=JSON.parse(ZM.rules())}catch(e){}
+  var h="";
+  a.forEach(function(r){
+    h+='<div class="rule"><div class="rh"><b>'+esc2(r.desc||r.act)+'</b>'+
+       '<button class="sw '+(r.enabled?"on":"")+'" data-r="'+esc2(r.id)+'" style="width:44px;height:26px"></button></div>'+
+       '<div class="rc">当 <code>'+esc2(r.when||"any")+'</code> 且 <code>'+esc2(r.cond||"any")+'</code>，就 <code>'+esc2(r.act)+'</code>'+
+       (r.builtin?' <span style="color:var(--dim)">· 内置</span>':'')+'</div>'+
+       (r.builtin?'':'<div class="act-foot"><button data-dr="'+esc2(r.id)+'" class="danger">删除这条规则</button></div>')+
+       '</div>';
+  });
+  $("ruleList").innerHTML=h||'<div class="empty">还没有规则</div>';
+  $("ruleList").querySelectorAll("[data-r]").forEach(function(s){
+    s.onclick=function(){var r=a.find(function(x){return x.id===s.dataset.r});r.enabled=!r.enabled;ZM.setRule(r.id,r.enabled);renderRules()};
+  });
+  $("ruleList").querySelectorAll("[data-dr]").forEach(function(b){
+    b.onclick=function(){ZM.delRule(b.dataset.dr);renderRules();reply("规则已删除")};
+  });
+}
+function renderEvents(){
+  var a=[]; try{a=JSON.parse(ZM.events())}catch(e){}
+  var h="";a.slice(-60).forEach(function(e){
+    h+='<div class="evline '+(e.type==="act"?"a":"")+'"><span class="t">'+esc2(e.t||"")+'</span>'+esc2(e.name||"")+'</div>';
+  });
+  $("evList").innerHTML=h||'<div class="empty">还没有事件</div>';
+  $("evCount2").textContent=a.length+" 条事件";
+}
+$("bAddRule").onclick=function(){
+  var w=$("rWhen").value,c=$("rCond").value.trim(),act=$("rAct").value.trim(),d=$("rDesc").value.trim();
+  if(!act){ZM.toast("要写上「就做什么」");return;}
+  ZM.addRule(w,c||"any",act,d);renderRules();renderEvents();refreshFw();
+  $("rCond").value="";$("rAct").value="";$("rDesc").value="";
+  reply("规则已加上，事件一来就会自动执行。");
+};
+$("bEmit").onclick=function(){
+  var t=$("eType").value.trim()||"custom", d=$("eData").value.trim()||"{}";
+  try{JSON.parse(d)}catch(e){d="{}"}
+  ZM.emit(t,d);renderEvents();refreshFw();reply("事件已发出，命中的规则会自动跑。");
+};
+$("bReplay").onclick=function(){
+  var a=[];try{a=JSON.parse(ZM.replay())}catch(e){}
+  reply(a.length? "最近 "+a.length+" 条世界状态事件已回放（事件流里可见）。":"还没有世界状态事件，先在框架里说句话。");
+  renderEvents();
+};
+$("bEvClear").onclick=function(){ZM.clearEvents();renderEvents();refreshFw();reply("事件记录已清空")};
+
+/* ============ 模组包 ============ */
+function renderPacks(){
+  var a=[];try{a=JSON.parse(ZM.mods())}catch(e){}
+  var h="";a.forEach(function(m){
+    var n=(m.actions&&m.actions.length)||0;
+    h+='<div class="pack"><div class="ph"><b>'+esc2(m.name||m.id)+'</b>'+
+       '<button class="sw '+(m.enabled?"on":"")+'" data-p="'+esc2(m.folder)+'" style="width:46px;height:27px"></button></div>'+
+       '<div class="pm">'+esc2(m.description||"")+'<br>id '+esc2(m.id||"")+' · 版本 '+esc2(m.version||"?")+
+       ' · 动作 '+n+' 个 · '+(m.builtin?"框架内置":"自己装的")+'</div>'+
+       (m.builtin?"":'<div class="act-foot"><button data-dp="'+esc2(m.folder)+'" class="danger">卸载</button></div>')+'</div>';
+  });
+  $("packList").innerHTML=h||'<div class="empty">还没有模组包</div>';
+  $("packCount").textContent=a.filter(function(m){return m.enabled}).length+" 启用 / 共 "+a.length+" 个";
+  $("packList").querySelectorAll("[data-p]").forEach(function(s){
+    s.onclick=function(){var m=a.find(function(x){return x.folder===s.dataset.p});m.enabled=!m.enabled;
+      ZM.modToggle(m.folder,m.enabled);renderPacks();
+      try{var f=$("fwFrame");f.contentWindow.__zmRefresh&&f.contentWindow.__zmRefresh()}catch(e){}};
+  });
+  $("packList").querySelectorAll("[data-dp]").forEach(function(b){
+    b.onclick=function(){ZM.modRemove(b.dataset.dp);renderPacks();reply("模组包已卸载")};
+  });
+  $("packPath").textContent =
+    "框架 mods 目录（现在就能用）\n"+(ZM.modsDir?ZM.modsDir():"")+
+    "\n\n手机正版游戏 · NML 模组目录\nAndroid/data/com.mkarpenko.worldbox/files/mods"+
+    "\n\n手机正版游戏 · Lemon Loader 前置\nMelonLoader/com.mkarpenko.worldbox/Mods  ← neomodloader_mobile.dll 放这里"+
+    "\n\n电脑版 · NML 模组目录\nGAMEPATH/worldbox_Data/StreamingAssets/mods";
+  $("nmlJson").textContent = ZM.nmlModJson();
+}
+$("bCopyNml").onclick=function(){
+  var t=$("nmlJson").textContent;
+  try{ if(navigator.clipboard)navigator.clipboard.writeText(t); }catch(e){}
+  reply("已复制内置核心模组的 mod.json，可粘贴到手机 NML 的 mods 目录。");
+};
+$("bInstallPack").onclick=function(){
+  var j=$("packJson").value.trim();
+  if(!j){ZM.toast("先粘贴 mod.json");return;}
+  try{JSON.parse(j)}catch(e){reply("这段不是合法的 JSON，检查一下引号和逗号。");return;}
+  ZM.modInstallJson(j);renderPacks();$("packJson").value="";
+  try{var f=$("fwFrame");f.contentWindow.__zmRefresh&&f.contentWindow.__zmRefresh()}catch(e){}
+  reply("模组包已安装，AI 立刻就能用它的动作了。");
+};
+
+/* ============ 资源 ============ */
+function renderSources(){
+  var a=[];try{a=JSON.parse(ZM.sources())}catch(e){}
+  var grp="",h="";
+  a.forEach(function(s){
+    if(s.group!==grp){grp=s.group;h+='<div class="srcgrp">'+esc2(grp)+'</div>'}
+    h+='<div class="src" data-u="'+esc2(s.url)+'"><div class="si">🔗</div><div class="st"><b>'+esc2(s.name)+
+       '</b><small>'+esc2(s.desc)+'</small></div><div class="arrow">›</div></div>';
+  });
+  $("srcList").innerHTML=h||'<div class="empty">资源读取中…</div>';
+  $("srcList").querySelectorAll("[data-u]").forEach(function(d){
+    d.onclick=function(){ZM.openUrl(d.dataset.u)};
+  });
+  $("mobileGuide").textContent=ZM.mobileGuide();
+  $("pcGuide").textContent=ZM.pcGuide();
+}
+document.querySelectorAll("[data-s]").forEach(function(b){
+  b.onclick=function(){ZM.browserSearch(b.dataset.s)};
+});
+/* 官方下载按钮（data-u） */
+document.querySelectorAll("button[data-u]").forEach(function(b){
+  b.onclick=function(){ZM.openUrl(b.dataset.u)};
+});
+
+/* 免责协议：首次打开必须同意 */
+try{ if(localStorage.getItem("zm_agreed")!=="1"){ $("agreeMask").classList.remove("hide"); } }
+catch(e){ $("agreeMask").classList.remove("hide"); }
+$("bAgree").onclick=function(){
+  try{localStorage.setItem("zm_agreed","1")}catch(e){}
+  $("agreeMask").classList.add("hide");
+  ZM.toast&&ZM.toast("已同意，开始使用");
+};
+
+/* 原生事件盒子推来的事件：转发进框架 iframe，并刷新事件页 */
+window.__zmEvent=function(e){
+  try{var f=$("fwFrame");if(f&&f.contentWindow&&f.contentWindow.__zmEvent)f.contentWindow.__zmEvent(e)}catch(err){}
+  renderEvents();refreshFw();
+};
+window.__zmRefresh=function(){ refreshPerm(); refreshLog(); refreshFw(); renderEvents(); };
+
+/* 切页签时把该页内容刷新一遍 */
+document.querySelectorAll(".nav button").forEach(function(b){
+  var old=b.onclick;
+  b.onclick=function(){
+    if(old)old.call(b);
+    var v=b.dataset.v;
+    if(v==="event"){renderRules();renderEvents()}
+    if(v==="packs")renderPacks();
+    if(v==="src")renderSources();
+    if(v==="fw")refreshFw();
+    if(v==="find"){refreshFind();renderFind();}
+    if(v==="auto"){refreshAccState();renderQuickOps();renderTasks();}
+    if(v==="create"){/* 创作页无需额外初始化 */}
+  };
+});
+
+/* 启动 */
+renderQuick(); renderMods(); renderActs(); fillSet(); refreshPerm(); refreshLog();
+refreshFw(); renderRules(); renderEvents(); renderPacks(); renderSources();
+renderFind(); refreshFind(); renderQuickOps(); renderTasks(); refreshAccState();
+setInterval(function(){refreshLog();renderEvents();try{ZM.eventTick()}catch(e){}},4000);
+$("ver").textContent="版本 "+(window.ZM.version?ZM.version():"8.1.0");
+</script>
+</body>
+</html>

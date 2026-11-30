@@ -1,0 +1,24 @@
+{
+  "id": "/framework.html?sharecode=HH4O5D5TPU",
+  "name": "芝麻锤 · AI 游戏框架",
+  "short_name": "AI游戏框架",
+  "description": "让 AI 住进原版游戏里，用中文控制游戏内部的东西；内置模组系统，可自己加模组。装到手机桌面即可全屏使用。",
+  "start_url": "./framework.html?sharecode=HH4O5D5TPU",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#fff8ef",
+  "theme_color": "#e2621c",
+  "lang": "zh-CN",
+  "categories": ["games", "utilities", "education"],
+  "shortcuts": [
+    { "name": "AI 指挥", "short_name": "指挥", "url": "./framework.html?sharecode=HH4O5D5TPU#ai" },
+    { "name": "模组", "short_name": "模组", "url": "./framework.html?sharecode=HH4O5D5TPU#mods" }
+  ],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

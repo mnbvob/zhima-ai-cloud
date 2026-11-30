@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#1b1305" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="芝麻锤" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon.png" />
+<title>芝麻锤 · AI 多模态助手</title>
+<style>
+  :root{
+    --bg:#15110a; --panel:#241a0c; --gold:#e6b84a; --gold2:#f4d27a;
+    --bubble-bot:#2c2110; --bubble-me:#e6b84a; --me-text:#1b1305;
+    --muted:#9a8c6e; --line:#3a2c14;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{background:linear-gradient(180deg,#1b1305,#0f0b05);color:#f3e9d2;display:flex;flex-direction:column;height:100dvh;overflow:hidden;}
+  header{display:flex;align-items:center;gap:10px;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));background:rgba(30,22,8,.92);border-bottom:1px solid var(--line);backdrop-filter:blur(10px);}
+  .logo{width:38px;height:38px;border-radius:11px;background:radial-gradient(circle at 30% 25%,var(--gold2),var(--gold));display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 2px 10px rgba(230,184,74,.35);}
+  .title{font-size:17px;font-weight:700;color:var(--gold2);}
+  .status{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;}
+  .dot{width:7px;height:7px;border-radius:50%;background:#3ad17a;box-shadow:0 0 6px #3ad17a;}
+  main{flex:1;position:relative;overflow:hidden;}
+  .page{position:absolute;inset:0;display:none;flex-direction:column;}
+  .page.on{display:flex;}
+  /* 聊天 */
+  #msgs{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;}
+  .row{display:flex;gap:8px;align-items:flex-end;max-width:100%;}
+  .row.me{justify-content:flex-end;}
+  .av{width:30px;height:30px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:16px;}
+  .av.bot{background:radial-gradient(circle at 30% 25%,var(--gold2),var(--gold));}
+  .av.me{background:#3a2c14;}
+  .bubble{padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.55;max-width:76%;word-wrap:break-word;white-space:pre-wrap;}
+  .bot .bubble{background:var(--bubble-bot);border:1px solid var(--line);border-bottom-left-radius:5px;}
+  .me .bubble{background:var(--bubble-me);color:var(--me-text);font-weight:500;border-bottom-right-radius:5px;}
+  .typing{display:flex;gap:4px;padding:12px 14px;}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:bl 1.2s infinite;}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes bl{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+  .chips{display:flex;gap:8px;padding:8px 12px 4px;overflow-x:auto;}
+  .chip{flex:0 0 auto;font-size:12px;color:var(--gold2);background:var(--panel);border:1px solid var(--line);padding:6px 12px;border-radius:20px;}
+  .inputbar{display:flex;gap:10px;align-items:center;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:rgba(30,22,8,.95);border-top:1px solid var(--line);}
+  #inp{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:11px 16px;color:#f3e9d2;font-size:15px;outline:none;}
+  #inp::placeholder{color:var(--muted);}
+  #send{width:44px;height:44px;border:none;border-radius:50%;background:radial-gradient(circle at 30% 25%,var(--gold2),var(--gold));color:#1b1305;font-size:20px;font-weight:700;flex:0 0 auto;box-shadow:0 2px 10px rgba(230,184,74,.4);}
+  #send:active{transform:scale(.92);}
+  .hint{text-align:center;font-size:12px;color:var(--muted);padding:6px;}
+  /* 通用功能页 */
+  .fpage{flex:1;overflow-y:auto;padding:18px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;}
+  .card h3{margin:0 0 10px;color:var(--gold2);font-size:16px;display:flex;align-items:center;gap:6px;}
+  .card p.desc{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.6;}
+  .filebtn{display:inline-block;background:#1c1408;border:1px dashed var(--line);color:var(--gold2);padding:14px;text-align:center;border-radius:12px;width:100%;font-size:14px;cursor:pointer;}
+  .filebtn:active{background:var(--gold);color:#1b1305;}
+  input[type=file]{display:none;}
+  .preview{margin-top:10px;border-radius:12px;max-width:100%;max-height:240px;display:none;border:1px solid var(--line);}
+  .btn{background:radial-gradient(circle at 30% 25%,var(--gold2),var(--gold));color:#1b1305;border:none;font-weight:700;padding:12px;border-radius:12px;font-size:15px;width:100%;box-shadow:0 2px 10px rgba(230,184,74,.3);}
+  .btn:active{transform:scale(.98);}
+  .btn.ghost{background:#1c1408;color:var(--gold2);border:1px solid var(--line);box-shadow:none;}
+  .result{background:#1c1408;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.6;white-space:pre-wrap;color:#f3e9d2;display:none;}
+  .row2{display:flex;gap:10px;}
+  .row2 .btn{flex:1;}
+  textarea{width:100%;background:#1c1408;border:1px solid var(--line);border-radius:12px;padding:12px;color:#f3e9d2;font-size:14px;min-height:120px;outline:none;resize:vertical;}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);}
+  .toggle input{width:18px;height:18px;accent-color:var(--gold);}
+  video.out{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:8px;background:#000;}
+  .dl{display:inline-block;margin-top:10px;color:#1b1305;background:var(--gold);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;text-decoration:none;}
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(243,233,210,.3);border-top-color:var(--gold2);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:6px;}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  /* 底部标签栏 */
+  .tabbar{display:flex;background:rgba(30,22,8,.96);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);}
+  .tab{flex:1;text-align:center;padding:9px 4px 7px;font-size:11px;color:var(--muted);cursor:pointer;}
+  .tab .ic{font-size:20px;display:block;margin-bottom:2px;}
+  .tab.on{color:var(--gold2);}
+  /* 设置弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:18px;}
+  .mask.on{display:flex;}
+  .box{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;max-height:86vh;overflow:auto;}
+  .box h3{margin:0 0 12px;color:var(--gold2);font-size:17px;}
+  .seg{display:flex;gap:8px;margin-bottom:12px;}
+  .seg button{flex:1;padding:9px;border-radius:12px;border:1px solid var(--line);background:#1c1408;color:var(--muted);font-size:13px;}
+  .seg button.on{background:var(--gold);color:#1b1305;font-weight:700;border-color:var(--gold);}
+  .fld{margin-bottom:11px;}
+  .fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  .fld input{width:100%;background:#1c1408;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:#f3e9d2;font-size:14px;outline:none;}
+  .box .tip{font-size:11px;color:var(--muted);line-height:1.5;margin:2px 0 12px;}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;}
+  .presets button{font-size:11px;padding:6px 10px;border-radius:14px;border:1px solid var(--line);background:#1c1408;color:var(--gold2);}
+  .presets button:active{background:var(--gold);color:#1b1305;}
+  .box .acts{display:flex;gap:10px;}
+  .box .acts button{flex:1;padding:11px;border-radius:12px;border:none;font-size:14px;font-weight:700;}
+  .save{background:var(--gold);color:#1b1305;}
+  .cancel{background:#3a2c14;color:var(--gold2);}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🔨</div>
+  <div>
+    <div class="title">芝麻锤</div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statustxt">连接中…</span></div>
+  </div>
+  <a href="/admin" style="margin-left:auto;font-size:12px;color:#ffce6b;text-decoration:none;background:rgba(255,205,107,.12);padding:7px 11px;border-radius:20px">🛠 控制台</a>
+</header>
+
+<main>
+  <!-- 聊天 -->
+  <section class="page on" id="page-chat">
+    <div id="msgs">
+      <div class="row bot"><div class="av bot">🔨</div><div class="bubble">你好呀！我是芝麻锤 🔨，你的 AI 助手。下方切到「识图 / 视频 / 做视频」还能让我看图片、读视频、帮你做视频～</div></div>
+    </div>
+    <div class="chips" id="chips">
+      <div class="chip" data-c="/help">/help 帮助</div>
+      <div class="chip" data-c="/ping">/ping 在线测试</div>
+      <div class="chip" data-c="/about">/about 关于我</div>
+      <div class="chip" data-c="/clear">/clear 清空记忆</div>
+    </div>
+    <div class="inputbar">
+      <input id="inp" placeholder="发消息给芝麻锤…" autocomplete="off" />
+      <button id="send">↑</button>
+    </div>
+  </section>
+
+  <!-- 识图 -->
+  <section class="page" id="page-ocr">
+    <div class="fpage">
+      <div class="card">
+        <h3>🖼 图片识别</h3>
+        <p class="desc">上传或拍照一张图片，芝麻锤能「识别图中文字(OCR)」并「理解图片内容」。完全本地免费，不上传第三方。</p>
+        <label class="filebtn" for="imgInput">📷 选择图片 / 拍照</label>
+        <input type="file" id="imgInput" accept="image/*" capture="environment" />
+        <img id="imgPreview" class="preview" alt="预览" />
+        <div class="row2" style="margin-top:12px">
+          <button class="btn" id="ocrBtn">识别文字</button>
+          <button class="btn" id="understandBtn">理解图片</button>
+        </div>
+        <div class="result" id="ocrResult"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 视频理解 -->
+  <section class="page" id="page-video">
+    <div class="fpage">
+      <div class="card">
+        <h3>🎬 视频理解</h3>
+        <p class="desc">上传一段视频，芝麻锤会抽关键帧、逐帧识别文字，再用 AI 概括视频在讲什么。</p>
+        <label class="filebtn" for="vidInput">🎞 选择视频文件</label>
+        <input type="file" id="vidInput" accept="video/*" />
+        <video id="vidPreview" class="preview" controls style="display:none"></video>
+        <button class="btn" id="vidUnderstandBtn" style="margin-top:12px">理解这段视频</button>
+        <div class="result" id="vidResult"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 做视频 -->
+  <section class="page" id="page-make">
+    <div class="fpage">
+      <div class="card">
+        <h3>🎥 文字生成视频</h3>
+        <p class="desc">输入一段文字脚本（用句号/换行分段即不同镜头），芝麻锤用免费 AI 生图 + 字幕，自动合成一段竖屏短视频。</p>
+        <textarea id="scriptInput" placeholder="例如：&#10;春天来了，万物复苏。&#10;小鱼在河里欢快地游。&#10;太阳升起来，照亮了大地。"></textarea>
+        <label class="toggle" style="margin-top:10px"><input type="checkbox" id="useImg" checked /> 使用 AI 配图（关闭则生成纯文字卡，更快）</label>
+        <button class="btn" id="makeBtn" style="margin-top:12px">🎬 生成视频</button>
+        <div id="makeStatus" class="hint"></div>
+        <video id="madeVideo" class="out" controls style="display:none"></video>
+        <a id="madeDl" class="dl" style="display:none" download>⬇ 下载视频</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="tabbar">
+  <div class="tab on" data-tab="chat"><span class="ic">💬</span>聊天</div>
+  <div class="tab" data-tab="ocr"><span class="ic">🖼</span>识图</div>
+  <div class="tab" data-tab="video"><span class="ic">🎬</span>视频</div>
+  <div class="tab" data-tab="make"><span class="ic">🎥</span>做视频</div>
+  <div class="tab" data-tab="game"><span class="ic">🎮</span>游戏</div>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="mask" id="mask">
+  <div class="box">
+    <h3>⚙ 连接设置</h3>
+    <div class="seg">
+      <button id="mBackend" type="button">后端模式</button>
+      <button id="mCloud" type="button">云端模式</button>
+    </div>
+    <div id="backendPane">
+      <div class="fld"><label>后端地址（自建 server.py 的网址）</label><input id="fBackend" placeholder="https://你的服务器:8088" /></div>
+      <div class="tip">适合你自己部署了后端（含本地 Qwen3 + 多模态）的情况。手机需能访问该地址。</div>
+    </div>
+    <div id="cloudPane" style="display:none">
+      <div class="fld"><label>API 地址（OpenAI 兼容，到 /v1 为止）</label><input id="fBase" placeholder="https://api.siliconflow.cn/v1" /></div>
+      <div class="fld"><label>快速填入常用厂商</label><div class="presets" id="presets">
+        <button type="button" data-p="siliconflow">硅基流动</button>
+        <button type="button" data-p="deepseek">DeepSeek</button>
+        <button type="button" data-p="openrouter">OpenRouter</button>
+        <button type="button" data-p="moonshot">Moonshot</button>
+      </div></div>
+      <div class="fld"><label>API Key</label><input id="fKey" placeholder="sk-..." type="password" /></div>
+      <div class="fld"><label>模型名</label><input id="fModel" placeholder="deepseek-ai/DeepSeek-V3 等" /></div>
+      <div class="tip">聊天直接走你填的云端大模型。多模态（识图/视频/做视频）需要本地后端，云端模式无法使用这些功能。</div>
+    </div>
+    <div class="acts"><button class="cancel" id="btnCancel" type="button">取消</button><button class="save" id="btnSave" type="button">保存</button></div>
+  </div>
+</div>
+
+<script>
+const msgs=document.getElementById('msgs');
+const inp=document.getElementById('inp');
+const send=document.getElementById('send');
+const dot=document.getElementById('dot');
+const statustxt=document.getElementById('statustxt');
+let history=[];
+
+const IN_APP = !!window.AndroidBridge;
+const SAME_ORIGIN = (location.protocol==='http:'||location.protocol==='https:') && !IN_APP;
+const DEFAULT_CFG={mode:'cloud', backendUrl:'', cloud:{base:'', key:'', model:''}};
+function loadCfg(){
+  let s='';
+  try{ s = IN_APP ? (window.AndroidBridge.getConfig?window.AndroidBridge.getConfig():'') : (localStorage.getItem('zhima_cfg')||''); }catch(e){}
+  let c=JSON.parse(JSON.stringify(DEFAULT_CFG));
+  if(!s && SAME_ORIGIN) c.mode='backend';
+  try{ const p=JSON.parse(s||'{}'); if(p&&typeof p==='object'){ c.mode=p.mode||c.mode; c.backendUrl=p.backendUrl||''; c.cloud=Object.assign({base:'',key:'',model:''}, p.cloud||{}); } }catch(e){}
+  return c;
+}
+function saveCfg(c){ const s=JSON.stringify(c); try{ if(IN_APP){ if(window.AndroidBridge.saveConfig) window.AndroidBridge.saveConfig(s);} else localStorage.setItem('zhima_cfg', s);}catch(e){} }
+let CFG=loadCfg();
+
+// 后端地址（多模态接口走这里）
+function backendBase(){
+  if(CFG.mode==='backend' && CFG.backendUrl) return CFG.backendUrl.replace(/\/+$/,'');
+  if(SAME_ORIGIN) return ''; // 同源
+  return (CFG.backendUrl||'').replace(/\/+$/,'');
+}
+
+function apiUrl(path){
+  const b=backendBase();
+  if(!b) return path;                       // 同源：直接用相对路径
+  const q=b.indexOf('?');
+  const head=(q<0? b : b.slice(0,q)).replace(/\/+$/,'');   // 去掉尾部斜杠，避免出现 //api
+  const tail=(q<0? '' : b.slice(q));                        // 保留 ?sharecode=... 等参数
+  return head+path+tail;
+}
+async function checkHealth(){
+  if(CFG.mode==='cloud'){
+    if(CFG.cloud.base && CFG.cloud.key){ setDot('ok'); statustxt.textContent='云端模式 · 已配置'; }
+    else { setDot('warn'); statustxt.textContent='云端模式 · 待配置'; }
+    return;
+  }
+  try{ const r=await fetch(apiUrl('/health')); const d=await r.json();
+    if(r.ok && d.app==='ok'){ setDot('ok'); statustxt.textContent='在线 · AI 已就绪（本地+云端兜底）'; }
+    else { setDot('warn'); statustxt.textContent='后端已连接，AI 待命'; }
+  }catch(e){ setDot('err'); statustxt.textContent=CFG.backendUrl?'后端不可达':'未配置后端'; }
+}
+function setDot(s){ const m={ok:['#3ad17a','0 0 6px #3ad17a'],warn:['#e6b84a',''],err:['#e06a6a','']}; const c=m[s]||m.warn; dot.style.background=c[0]; dot.style.boxShadow=c[1]; }
+checkHealth(); setInterval(checkHealth,15000);
+
+function addBubble(text,who){
+  const row=document.createElement('div');row.className='row '+who;
+  const av=document.createElement('div');av.className='av '+who;av.textContent=who==='bot'?'🔨':'🙂';
+  const b=document.createElement('div');b.className='bubble';b.textContent=text;
+  row.appendChild(av);row.appendChild(b);msgs.appendChild(row);msgs.scrollTop=msgs.scrollHeight;return row;
+}
+function showTyping(){const row=document.createElement('div');row.className='row bot';row.innerHTML='<div class="av bot">🔨</div><div class="bubble typing"><span></span><span></span><span></span></div>';msgs.appendChild(row);msgs.scrollTop=msgs.scrollHeight;return row;}
+
+async function cloudChat(cloud, messages){
+  const url=cloud.base.replace(/\/+$/,'')+'/chat/completions';
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cloud.key},body:JSON.stringify({model:cloud.model, messages, temperature:0.7})});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const d=await r.json();
+  return (d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content) || '（无回复）';
+}
+async function sendMsg(text){
+  text=(text||'').trim(); if(!text) return;
+  const backendUsable = CFG.backendUrl || SAME_ORIGIN;
+  if(CFG.mode==='backend' && !backendUsable){ addBubble('⚙ 请先点「设置」选择「后端模式」并填入后端地址。','bot'); return; }
+  if(CFG.mode==='cloud' && (!CFG.cloud.base || !CFG.cloud.key || !CFG.cloud.model)){ addBubble('⚙ 请先点「设置」选择「云端模式」并填好 API 地址 / Key / 模型。','bot'); return; }
+  addBubble(text,'me'); history.push({role:'user',content:text}); inp.value='';
+  const t=showTyping(); let reply=null;
+  for(let attempt=0; attempt<2 && reply===null; attempt++){
+    try{
+      if(CFG.mode==='backend'){ const r=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})}); const d=await r.json(); reply=d.reply||'（无回复）'; }
+      else { reply=await cloudChat(CFG.cloud, history); }
+    }catch(e){ if(attempt===0) await new Promise(s=>setTimeout(s,800)); }
+  }
+  t.remove();
+  if(reply!==null){ addBubble(reply,'bot'); history.push({role:'assistant',content:reply}); }
+  else { addBubble('（网络出错了，请检查设置或稍后再试）','bot'); }
+  if(history.length>20) history=history.slice(-20);
+}
+send.onclick=()=>sendMsg(inp.value);
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg(inp.value);});
+
+if(CFG.mode==='backend' && SAME_ORIGIN){ addBubble('✅ 已自动连接本地 AI 服务（芝麻锤引擎），直接发消息就能聊！','bot'); }
+else if(CFG.mode==='cloud' && CFG.cloud.base && CFG.cloud.key){ addBubble('☁️ 云端模式已就绪，发消息即可聊天。','bot'); }
+else { addBubble('👋 欢迎使用芝麻锤！\n点底部「⚙ 设置」→ 已默认选好「云端模式」→ 点一个厂商按钮 → 填入 API Key 即可开聊。\n（多模态功能需本地后端，详见说明）','bot'); }
+
+const PRESETS={ siliconflow:{base:'https://api.siliconflow.cn/v1', model:'deepseek-ai/DeepSeek-V3'}, deepseek:{base:'https://api.deepseek.com/v1', model:'deepseek-chat'}, openrouter:{base:'https://openrouter.ai/api/v1', model:'deepseek/deepseek-chat'}, moonshot:{base:'https://api.moonshot.cn/v1', model:'moonshot-v1-8k'} };
+document.getElementById('presets').addEventListener('click',e=>{ const p=PRESETS[e.target.dataset.p]; if(!p) return; document.getElementById('fBase').value=p.base; document.getElementById('fModel').value=p.model; document.getElementById('fKey').focus(); });
+
+const mask=document.getElementById('mask');
+const fBackend=document.getElementById('fBackend'), fBase=document.getElementById('fBase'), fKey=document.getElementById('fKey'), fModel=document.getElementById('fModel');
+function openSettings(){ fBackend.value=CFG.backendUrl||''; fBase.value=CFG.cloud.base||''; fKey.value=CFG.cloud.key||''; fModel.value=CFG.cloud.model||''; setMode(CFG.mode); mask.classList.add('on'); }
+function setMode(m){ CFG.mode=m; document.getElementById('mBackend').classList.toggle('on', m==='backend'); document.getElementById('mCloud').classList.toggle('on', m==='cloud'); document.getElementById('backendPane').style.display = m==='backend'?'block':'none'; document.getElementById('cloudPane').style.display = m==='cloud'?'block':'none'; }
+document.getElementById('mBackend').onclick=()=>setMode('backend');
+document.getElementById('mCloud').onclick=()=>setMode('cloud');
+document.getElementById('btnCancel').onclick=()=>mask.classList.remove('on');
+document.getElementById('btnSave').onclick=()=>{ CFG.backendUrl=fBackend.value.trim(); CFG.cloud={base:fBase.value.trim(), key:fKey.value.trim(), model:fModel.value.trim()}; saveCfg(CFG); mask.classList.remove('on'); addBubble('✅ 设置已保存，正在重新连接…','bot'); setTimeout(()=>location.reload(),600); };
+const sc=document.createElement('div'); sc.className='chip'; sc.textContent='⚙ 设置'; sc.dataset.set='1'; document.getElementById('chips').appendChild(sc);
+document.getElementById('chips').addEventListener('click',e=>{ if(e.target.dataset.c){ sendMsg(e.target.dataset.c); return; } if(e.target.dataset.set){ openSettings(); } });
+
+// ---------- 标签切换 ----------
+function switchTab(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('page-'+name).classList.add('on');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.tab===name));
+}
+document.querySelectorAll('.tab').forEach(t=> t.onclick=()=>{
+  if(t.dataset.tab==='game'){ window.open('/games','_blank'); return; }
+  switchTab(t.dataset.tab);
+});
+
+// ---------- 识图功能 ----------
+const imgInput=document.getElementById('imgInput'), imgPreview=document.getElementById('imgPreview');
+const ocrResult=document.getElementById('ocrResult');
+imgInput.onchange=()=>{ const f=imgInput.files[0]; if(f){ imgPreview.src=URL.createObjectURL(f); imgPreview.style.display='block'; } };
+async function postImage(url, file){
+  const fd=new FormData(); fd.append('file', file);
+  const r=await fetch(apiUrl(url),{method:'POST',body:fd}); return await r.json();
+}
+document.getElementById('ocrBtn').onclick=async()=>{ const f=imgInput.files[0]; if(!f){ alert('请先选择图片'); return; } ocrResult.style.display='block'; ocrResult.innerHTML='<span class="spin"></span>识别中…'; try{ const d=await postImage('/api/ocr', f); ocrResult.textContent='📝 识别到的文字：\n\n'+(d.text||'(未检测到文字)'); }catch(e){ ocrResult.textContent='识别失败：'+e; } };
+document.getElementById('understandBtn').onclick=async()=>{ const f=imgInput.files[0]; if(!f){ alert('请先选择图片'); return; } ocrResult.style.display='block'; ocrResult.innerHTML='<span class="spin"></span>理解中…'; try{ const d=await postImage('/api/understand', f); ocrResult.textContent=d.result||'理解失败'; }catch(e){ ocrResult.textContent='理解失败：'+e; } };
+
+// ---------- 视频理解 ----------
+const vidInput=document.getElementById('vidInput'), vidPreview=document.getElementById('vidPreview');
+const vidResult=document.getElementById('vidResult');
+vidInput.onchange=()=>{ const f=vidInput.files[0]; if(f){ vidPreview.src=URL.createObjectURL(f); vidPreview.style.display='block'; } };
+document.getElementById('vidUnderstandBtn').onclick=async()=>{ const f=vidInput.files[0]; if(!f){ alert('请先选择视频'); return; } vidResult.style.display='block'; vidResult.innerHTML='<span class="spin"></span>抽帧分析中（视频越大越久）…'; try{ const fd=new FormData(); fd.append('file', f); const r=await fetch(apiUrl('/api/video_understand'),{method:'POST',body:fd}); const d=await r.json(); vidResult.textContent=d.result||'分析失败'; }catch(e){ vidResult.textContent='分析失败：'+e; } };
+
+// ---------- 文字生成视频 ----------
+document.getElementById('makeBtn').onclick=async()=>{
+  const script=document.getElementById('scriptInput').value.trim();
+  if(!script){ alert('请先输入要生成的文字内容'); return; }
+  const useImg=document.getElementById('useImg').checked;
+  const status=document.getElementById('makeStatus'); const v=document.getElementById('madeVideo'); const dl=document.getElementById('madeDl');
+  status.innerHTML='<span class="spin"></span>正在生成视频（免费 AI 生图+合成，约需 10~40 秒）…'; v.style.display='none'; dl.style.display='none';
+  try{
+    const r=await fetch(apiUrl('/api/make_video'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({script, use_images:useImg})});
+    const d=await r.json();
+    if(d.video_url){ status.textContent='✅ 视频生成完成！'; v.src=apiUrl(d.video_url); v.style.display='block'; dl.href=apiUrl(d.video_url); dl.style.display='inline-block'; }
+    else { status.textContent='生成失败：'+(d.error||'未知错误'); }
+  }catch(e){ status.textContent='生成失败：'+e; }
+};
+
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
+</script>
+</body>
+</html>

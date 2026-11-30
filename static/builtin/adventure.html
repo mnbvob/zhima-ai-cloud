@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AI 文字冒险 · 芝麻锤</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#0c0e12;color:#e8eaed;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;display:flex;flex-direction:column;height:100vh;padding:14px;gap:10px}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  h1{font-size:20px;margin:0}
+  .tag{font-size:12px;color:#9aa0ab}
+  #story{flex:1;overflow-y:auto;background:#161a22;border-radius:14px;padding:14px;line-height:1.7;font-size:15px}
+  .me{color:#ffb15c;font-weight:700;margin-top:10px}
+  .dm{margin-top:6px;white-space:pre-wrap}
+  #choices{display:flex;flex-direction:column;gap:8px}
+  .ch{background:#1f2630;border:1px solid #2c3540;color:#e8eaed;border-radius:12px;padding:11px 14px;font-size:14px;text-align:left;cursor:pointer}
+  .ch:active{background:#27c08a;color:#06281c}
+  .bar{display:flex;gap:8px}
+  #inp{flex:1;background:#161a22;border:1px solid #2c3540;border-radius:12px;color:#e8eaed;padding:11px 14px;font-size:15px;outline:none}
+  button.act{background:#ff5a3c;color:#fff;border:0;border-radius:12px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .busy{color:#9aa0ab;font-size:13px;min-height:16px}
+</style>
+<body>
+<div class="top"><h1>🗺️ AI 文字冒险</h1><span class="tag" id="core">核心模型加载中…</span></div>
+<div id="story"><div class="dm">准备进入冒险世界…</div></div>
+<div class="busy" id="busy"></div>
+<div id="choices"></div>
+<div class="bar">
+  <input id="inp" placeholder="自己做决定，或点上方选项…" autocomplete="off">
+  <button class="act" id="send">出发</button>
+  <button class="act" id="new">新游戏</button>
+</div>
+<script src="/core.js"></script>
+<script>
+const story=document.getElementById('story'),choices=document.getElementById('choices'),inp=document.getElementById('inp'),busy=document.getElementById('busy');
+let advId='';
+async function status(){
+  try{const r=await fetch(SB.to('/status'));const d=await r.json();const c=d.core_model;
+    document.getElementById('core').textContent=c?('🚀 '+c.name):'核心模型待定';}catch(e){document.getElementById('core').textContent='核心模型待定';}
+}
+function addMe(t){const d=document.createElement('div');d.className='me';d.textContent='🧑 你：'+t;story.appendChild(d);story.scrollTop=story.scrollHeight;}
+function addDm(t){const d=document.createElement('div');d.className='dm';d.textContent=t;story.appendChild(d);story.scrollTop=story.scrollHeight;}
+function renderChoices(text){
+  choices.innerHTML='';
+  // 兼容“选项：A. …”与“A. …”两种写法，且支持选项挤在同一行或分行
+  const cleaned=(text||'').replace(/选项[:：]?\s*/g,'');
+  const re=/([A-Ca-c])[.．、)]\s*([\s\S]*?)(?=\s+[A-Ca-c][.．、)]\s*|$)/g;
+  let m,found=false;
+  while((m=re.exec(cleaned))!==null){
+    const letter=m[1].toUpperCase();
+    const desc=m[2].replace(/\s+$/,'').trim();
+    if(desc){
+      found=true;
+      const b=document.createElement('button');b.className='ch';
+      b.textContent=letter+'. '+desc;b.onclick=()=>choose(desc);
+      choices.appendChild(b);
+    }
+  }
+  return found;
+}
+async function step(action){
+  // 首次进入或“新游戏”时 action 为空且 advId 为空 → 直接开局（后端会用“开始游戏”起幕）
+  // 仅在已有进行中的游戏且未提供行动时才跳过，避免空轮
+  if(!action && advId) return;
+  if(!advId) story.innerHTML='';          // 新开局：清掉初始占位文案
+  busy.textContent='AI 正在编织剧情…';
+  try{
+    const r=await fetch(SB.to('/api/ai_adventure'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adv_id:advId,action:action||''})});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(!d || !d.ok) throw new Error((d&&d.msg)||'返回异常');
+    advId=d.adv_id;
+    if(action)addMe(action);
+    addDm(d.text);
+    const ok=renderChoices(d.text);
+    if(!ok){ // 模型没给选项时给“继续”兜底，游戏永不卡死
+      choices.innerHTML='';
+      const b=document.createElement('button');b.className='ch';
+      b.textContent='继续探索 ▶';b.onclick=()=>choose('继续探索');
+      choices.appendChild(b);
+    }
+  }catch(e){
+    addDm('⚠️ 剧情生成失败了（'+(e.message||e)+'），点“出发”或下方按钮重试。');
+    busy.textContent='出错了，点“出发”重试';
+  }
+  busy.textContent='';inp.value='';inp.focus();
+}
+function choose(t){choices.innerHTML='';step(t);}
+document.getElementById('send').onclick=()=>{const v=inp.value.trim();if(v)step(v);};
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'){const v=inp.value.trim();if(v)step(v);}});
+document.getElementById('new').onclick=()=>{advId='';story.innerHTML='';choices.innerHTML='';step('');};
+status();step('');
+</script>
+
+
+<!-- v7.4 返回入口（幂等注入；iframe 内隐藏，独立打开时可见） -->
+<style>
+#zmGameBack{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;
+  height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,177,92,.5);
+  background:rgba(22,19,16,.92);color:#ffb15c;font:700 14px/1 system-ui,-apple-system,"PingFang SC",sans-serif;
+  display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);
+  -webkit-tap-highlight-color:transparent}
+#zmGameBack.show{display:inline-flex}
+#zmGameBack:active{transform:scale(.95)}
+</style>
+<a id="zmGameBack" href="/portal.html" title="返回芝麻锤">‹ 返回</a>
+<script>
+(function(){
+  try{
+    if(window.top!==window.self) return;               // iframe 内不显示（外层已有返回键）
+    var b=document.getElementById('zmGameBack'); if(!b) return;
+    var sc=new URLSearchParams(location.search).get('sharecode');
+    if(sc) b.href='/portal.html?sharecode='+encodeURIComponent(sc);
+    b.classList.add('show');
+    b.addEventListener('click',function(e){
+      // 有历史记录则优先回退，避免又开一个新页
+      if(history.length>1){ e.preventDefault(); history.back(); }
+    });
+  }catch(_){}
+})();
+</script>
+
+<script src="/gameai.js"></script>

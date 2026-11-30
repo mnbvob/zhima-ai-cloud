@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>芝麻锤 · 存储与上传</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c2330; --line:#2a3340;
+    --text:#e6edf3; --muted:#9aa7b4; --acc:#ff9d3d; --ok:#3fb950; --err:#f85149;
+    --sp:14px; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:var(--sp);padding-bottom:calc(var(--sp) + env(safe-area-inset-bottom))}
+  h1{font-size:18px;margin:6px 0 2px;display:flex;align-items:center;gap:8px}
+  h1 .dot{width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .cap{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .cap .q{font-size:16px;font-weight:600;background:var(--panel2);border:1px solid var(--line);
+    padding:8px 12px;border-radius:10px;min-width:120px;text-align:center;letter-spacing:1px}
+  input[type=text],input[type=number]{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    padding:10px 12px;border-radius:10px;font-size:15px;outline:none}
+  input:focus{border-color:var(--acc)}
+  input[type=number]{width:120px}
+  .btn{background:var(--acc);color:#1a1206;border:none;padding:11px 16px;border-radius:10px;
+    font-size:15px;font-weight:600;cursor:pointer;transition:transform .06s ease,filter .15s}
+  .btn:hover{filter:brightness(1.05)} .btn:active{transform:scale(.97)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.sm{padding:7px 12px;font-size:13px}
+  .file{margin-top:10px}
+  .file input[type=file]{width:100%;color:var(--muted);font-size:14px}
+  .msg{margin-top:12px;font-size:14px;min-height:20px}
+  .msg.ok{color:var(--ok)} .msg.err{color:var(--err)} .msg.info{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  td .name{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  a.dl{color:var(--acc);text-decoration:none;font-weight:600}
+  a.dl:hover{text-decoration:underline}
+  .del{background:transparent;border:1px solid var(--err);color:var(--err);border-radius:8px;
+    padding:5px 10px;font-size:12px;cursor:pointer}
+  .del:hover{background:rgba(248,81,73,.12)}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:24px 0}
+  .meta{color:var(--muted);font-size:12px;margin-top:6px}
+  .pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:999px;
+    padding:2px 9px;font-size:11px;color:var(--muted)}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);
+    border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (max-width:560px){
+    td .name{max-width:130px}
+    .hide-sm{display:none}
+    th.hide-sm{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="dot"></span> 存储与上传</h1>
+  <p class="sub">文件落盘持久保存（重启不丢）· 上传前需通过人机验证 · 单文件上限 20MB</p>
+
+  <div class="card">
+    <div class="cap">
+      <span class="pill">人机验证</span>
+      <span class="q" id="capQ">加载中…</span>
+      <input type="number" id="capA" inputmode="numeric" placeholder="输入答案" aria-label="验证码答案">
+      <button class="btn ghost sm" id="capRefresh" type="button">换一题</button>
+    </div>
+    <div class="file">
+      <input type="file" id="file" aria-label="选择文件">
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="uploadBtn" type="button">上传文件</button>
+      <span class="meta" id="pickName"></span>
+    </div>
+    <div class="msg info" id="msg">请先完成上方人机验证，再选择文件上传。</div>
+    <div id="upProgress"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <strong style="font-size:15px">我的文件</strong>
+      <button class="btn ghost sm" id="refreshList" type="button">刷新</button>
+    </div>
+    <div id="listBox">
+      <div class="empty">暂无文件</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let capToken = "";
+
+function humanSize(n){
+  if(n < 1024) return n + " B";
+  if(n < 1024*1024) return (n/1024).toFixed(1) + " KB";
+  return (n/1024/1024).toFixed(2) + " MB";
+}
+function fmtTime(t){
+  const d = new Date(t*1000);
+  const p = (x)=>String(x).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+async function loadCaptcha(){
+  try{
+    const r = await fetch("/api/captcha");
+    const d = await r.json();
+    capToken = d.token;
+    $("capQ").textContent = d.q;
+    $("capA").value = "";
+  }catch(e){
+    $("capQ").textContent = "获取失败";
+    setMsg("人机验证加载失败，请点“换一题”重试", "err");
+  }
+}
+function setMsg(t, type){ const m=$("msg"); m.textContent=t; m.className="msg "+(type||"info"); }
+
+async function doUpload(){
+  const ans = $("capA").value.trim();
+  const file = $("file").files[0];
+  if(!capToken){ setMsg("请先完成人机验证", "err"); return; }
+  if(ans === ""){ setMsg("请先填写人机验证答案", "err"); return; }
+  if(!file){ setMsg("请先选择要上传的文件", "err"); return; }
+  const btn = $("uploadBtn");
+  btn.disabled = true;
+  $("upProgress").innerHTML = '<span class="spinner"></span>上传中…';
+  try{
+    const fd = new FormData();
+    fd.append("token", capToken);
+    fd.append("answer", ans);
+    fd.append("file", file);
+    const r = await fetch("/api/upload", { method:"POST", body: fd });
+    const d = await r.json();
+    if(d.ok){
+      setMsg("✅ 上传成功：" + d.orig + "（" + humanSize(d.size) + "）", "ok");
+      $("file").value = "";
+      $("pickName").textContent = "";
+      await loadCaptcha();      // 用完即换，防复用
+      await loadList();
+    }else{
+      setMsg("❌ " + (d.msg || "上传失败"), "err");
+      if(/人机验证/.test(d.msg||"")) await loadCaptcha();
+    }
+  }catch(e){
+    setMsg("❌ 网络错误：" + e.message, "err");
+  }finally{
+    btn.disabled = false;
+    $("upProgress").innerHTML = "";
+  }
+}
+
+async function loadList(){
+  const box = $("listBox");
+  try{
+    const r = await fetch("/api/files");
+    const d = await r.json();
+    const files = d.files || [];
+    if(!files.length){ box.innerHTML = '<div class="empty">暂无文件</div>'; return; }
+    let html = '<table><thead><tr><th>文件名</th><th class="hide-sm">大小</th>'
+             + '<th class="hide-sm">上传时间</th><th>操作</th></tr></thead><tbody>';
+    for(const f of files){
+      html += `<tr>
+        <td><div class="name" title="${esc(f.orig)}">${esc(f.orig)}</div></td>
+        <td class="hide-sm">${humanSize(f.size)}</td>
+        <td class="hide-sm">${fmtTime(f.ctime)}</td>
+        <td>
+          <a class="dl" href="/api/files/${encodeURIComponent(f.saved)}" download="${esc(f.orig)}">下载</a>
+          &nbsp;<button class="del" data-name="${esc(f.saved)}" type="button">删除</button>
+        </td></tr>`;
+    }
+    html += "</tbody></table>";
+    box.innerHTML = html;
+    box.querySelectorAll(".del").forEach(b=>{
+      b.onclick = () => delFile(b.getAttribute("data-name"));
+    });
+  }catch(e){
+    box.innerHTML = '<div class="empty">加载失败：'+esc(e.message)+'</div>';
+  }
+}
+async function delFile(name){
+  if(!confirm("确定删除该文件？")) return;
+  const r = await fetch("/api/files/" + encodeURIComponent(name), { method:"DELETE" });
+  const d = await r.json();
+  setMsg(d.ok ? "🗑 已删除" : ("❌ " + (d.msg||"删除失败")), d.ok?"ok":"err");
+  await loadList();
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+// 事件
+$("uploadBtn").onclick = doUpload;
+$("capRefresh").onclick = loadCaptcha;
+$("refreshList").onclick = loadList;
+$("file").onchange = () => { $("pickName").textContent = $("file").files[0] ? ("已选：" + $("file").files[0].name) : ""; };
+
+// 初始化
+loadCaptcha();
+loadList();
+</script>
+</body>
+</html>

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>芝麻锤 · 框架容器</title>
+<style>
+:root{
+  --bg:#100e0b;--card:#1e1a13;--card2:#272017;--line:rgba(255,198,126,.16);
+  --gold:#ffb15c;--gold2:#ffd39c;--ink:#f4e8d6;--sub:#b3a189;--dim:#83735d;
+  --green:#7bd88f;--blue:#8ac6ff;--red:#ff8a7a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+body{padding:0 0 18px}
+.wrap{max-width:560px;margin:0 auto;padding:0 13px}
+.top{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 0 10px}
+.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(150deg,#ffcf8b,#f08b2e);
+ display:flex;align-items:center;justify-content:center;color:#2a1b08;font-weight:800;font-size:18px;flex:0 0 auto}
+.top b{font-size:15px;display:block}
+.top small{font-size:10.5px;color:var(--dim);display:block;margin-top:2px}
+.pill{margin-left:auto;font-size:10.5px;color:var(--gold2);background:rgba(255,177,92,.10);
+ border:1px solid var(--line);padding:6px 11px;border-radius:999px;white-space:nowrap}
+.lamps{display:flex;gap:6px;margin:2px 0 10px}
+.lamp{flex:1;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:8px 5px;text-align:center;font-size:10px;color:var(--sub)}
+.lamp i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6b6051;margin-right:4px}
+.lamp.on i{background:var(--green);box-shadow:0 0 0 3px rgba(123,216,143,.16)}
+.lamp.on{color:var(--ink)}
+.card{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);
+ border-radius:18px;padding:12px;margin-bottom:11px}
+.card h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:6px}
+.card h3 em{font-style:normal;font-size:10px;color:var(--gold2);margin-left:auto;font-weight:600}
+.stage{position:relative;width:100%;height:39vh;min-height:230px;background:#0b1a12;border:1px solid var(--line);
+ border-radius:15px;overflow:hidden}
+.stage iframe{width:100%;height:100%;border:0;display:block;background:#0b1a12}
+.stage .tag{position:absolute;left:9px;bottom:9px;font-size:10px;color:#d8f0d8;background:rgba(8,26,16,.72);
+ border:1px solid rgba(140,220,150,.28);padding:5px 10px;border-radius:999px;pointer-events:none}
+.stage .seed{position:absolute;right:9px;top:9px;font-size:10px;color:var(--gold2);background:rgba(8,26,16,.72);
+ border:1px solid var(--line);padding:5px 10px;border-radius:999px;pointer-events:none}
+.ask{display:flex;gap:7px;margin-top:9px}
+.ask input{flex:1;min-width:0;background:#0c0a07;border:1px solid var(--line);color:var(--ink);
+ font-size:13px;padding:12px 14px;border-radius:999px;outline:none}
+.ask input:focus{border-color:rgba(255,177,92,.55)}
+.go{border:0;background:linear-gradient(150deg,#ffcf8b,#f0912f);color:#2a1b08;font-weight:800;
+ font-size:13px;padding:12px 18px;border-radius:999px;min-height:44px}
+.quick{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick button{flex:0 0 auto;font-size:11.5px;color:var(--gold2);background:rgba(255,177,92,.09);
+ border:1px solid var(--line);padding:8px 13px;border-radius:999px;min-height:34px}
+.reply{margin-top:9px;background:#0c0a07;border:1px solid var(--line);border-radius:13px;
+ padding:10px 12px;font-size:12.5px;line-height:1.6;display:none}
+.reply.show{display:block}
+.reply b{color:var(--gold);font-size:10.5px;display:block;margin-bottom:3px}
+.mods{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.mods::-webkit-scrollbar{display:none}
+.mchip{flex:0 0 auto;font-size:10.5px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);
+ background:#151109;color:var(--dim);white-space:nowrap}
+.mchip.on{color:var(--gold2);background:rgba(255,177,92,.10);border-color:rgba(255,177,92,.3)}
+.ev{background:#0b0906;border:1px solid var(--line);border-radius:13px;padding:9px 11px;
+ max-height:158px;overflow:auto;font-size:11px;line-height:1.7;color:#a99a80;
+ font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.ev .t{color:var(--gold2)}
+.ev .act{color:var(--green)}
+.row{display:flex;gap:7px;margin-top:9px}
+.row button{flex:1;font-size:11.5px;border:1px solid var(--line);background:var(--card2);color:var(--sub);
+ padding:10px 6px;border-radius:999px;min-height:38px}
+.row button.pri{background:linear-gradient(150deg,#ffcf8b,#f0912f);color:#2a1b08;border-color:transparent;font-weight:800}
+.note{background:rgba(138,198,255,.07);border:1px solid rgba(138,198,255,.20);border-radius:13px;
+ padding:10px 12px;font-size:11.5px;color:#bcd8f0;line-height:1.65;margin-bottom:11px}
+.note b{color:#dcecff}
+.foot{text-align:center;font-size:10px;color:#6e6252;line-height:1.7;padding:4px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="logo">框</div>
+    <div><b>芝麻锤 · 框架容器</b><small>世界盒子 + 事件盒子 + 模组，住在同一环境</small></div>
+    <div class="pill" id="modePill">内置世界运行中</div>
+  </div>
+
+  <div class="lamps">
+    <div class="lamp on" id="lWorld"><i></i>世界盒子</div>
+    <div class="lamp on" id="lEvent"><i></i>事件盒子</div>
+    <div class="lamp on" id="lMod"><i></i>模组包</div>
+    <div class="lamp" id="lGame"><i></i>原版游戏</div>
+  </div>
+
+  <div class="card">
+    <h3>🗺 框架里内置的世界盒子 <em id="statLine">装载中…</em></h3>
+    <div class="stage">
+      <iframe id="host" title="世界盒子"></iframe>
+      <div class="tag">同源装载 · 内部对象可直接读写</div>
+      <div class="seed" id="seed">世界 #1</div>
+    </div>
+    <div class="ask">
+      <input id="inp" placeholder="对世界说：下一场雨 / 放一群羊" autocomplete="off">
+      <button class="go" id="bSend">执行</button>
+    </div>
+    <div class="quick" id="quick"></div>
+    <div class="reply" id="reply"><b>芝麻 AI</b><span id="replyTxt"></span></div>
+  </div>
+
+  <div class="card">
+    <h3>◈ 已装载的模组包 <em id="modCount">0 个</em></h3>
+    <div class="mods" id="mods"></div>
+    <p style="font-size:10.5px;color:var(--dim);margin:8px 0 0;line-height:1.6">
+      模组包用的是电脑端 NML 同一份 <b style="color:var(--gold2)">mod.json</b> 格式。关掉某个包，AI 就立刻不会做那一类事。
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>⚡ 事件盒子 · 事件流 <em id="evCount">0 条</em></h3>
+    <div class="ev" id="ev">正在连接事件盒子…</div>
+    <div class="row">
+      <button id="bEmit">发一个测试事件</button>
+      <button id="bState">读世界状态</button>
+      <button class="pri" id="bClear">清空记录</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🔌 装载方式</h3>
+    <div class="row" style="margin-top:0">
+      <button class="pri" id="bBuiltin">用内置世界</button>
+      <button id="bOriginal">装载真正的《世界盒子》</button>
+    </div>
+    <div class="note" style="margin:10px 0 0">
+      <b>内置世界</b>开箱即用、断网可玩，框架直接读写它的内部对象；<b>原版游戏</b>是你手机里的正版
+      com.mkarpenko.worldbox，框架把它拉起后由事件盒子继续驱动。按「资源」页的引导给正版装了 NML
+      模组框架，AI 指令还能进到游戏进程内部，和电脑端一个道理。
+    </div>
+  </div>
+
+  <div class="foot">芝麻锤 · 框架容器 v2.0　|　框架不改游戏本体，只与它同处一个环境</div>
+</div>
+
+<script>
+/* ============================================================
+   被装载的「世界盒子运行时」。
+   用 srcdoc 同源装载：框架拿得到 iframe.contentWindow，
+   可以直接 ZMWorld.read / write / invoke 控制游戏内部对象，
+   不是模拟点击，也不是把游戏重画一遍当样子货。
+   ============================================================ */
+var WORLD_HTML = [
+'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">',
+'<meta name="viewport" content="width=device-width,initial-scale=1">',
+'<style>html,body{margin:0;height:100%;background:#0b1a12;overflow:hidden}',
+'canvas{display:block;width:100%;height:100%;image-rendering:pixelated}</style></head><body>',
+'<canvas id="w"></canvas>',
+'<script>',
+'var C=document.getElementById("w"),X=C.getContext("2d");',
+'function fit(){C.width=Math.max(240,Math.floor(innerWidth*devicePixelRatio||innerWidth));',
+'C.height=Math.max(200,Math.floor(innerHeight*devicePixelRatio||innerHeight));}fit();',
+'addEventListener("resize",fit);',
+'var S={weather:"sun",weatherCn:"晴天",pop:24,sheep:6,wolf:2,human:16,orc:0,elf:0,dragon:0,',
+' fires:0,war:false,speed:1,tick:0,houses:3,mountains:4,trees:9,lastAct:"创世"};',
+'var beasts=[],parts=[],fires=[],subs=[];',
+'function seed(){beasts=[];',
+' for(var i=0;i<26;i++)addBeast(["sheep","wolf","human"][i%7===0?1:(i%3===0?1:0)],Math.random(),Math.random());',
+' parts=[];fires=[];}',
+'function addBeast(k,x,y){beasts.push({k:k,x:x,y:y,vx:(Math.random()-.5)*.0016,vy:(Math.random()-.5)*.0016});}',
+'function notify(){var s=state();for(var i=0;i<subs.length;i++)try{subs[i](s)}catch(e){}',
+' try{if(parent&&parent.__zmWorldChanged)parent.__zmWorldChanged(s)}catch(e){} }',
+'function state(){var o={};for(var k in S)o[k]=S[k];return o;}',
+'function read(p){var o=S,c=String(p||"").split(".");for(var i=0;i<c.length;i++){if(o==null)return null;o=o[c[i]];}return o;}',
+'function write(p,v){var o=S,c=String(p||"").split(".");for(var i=0;i<c.length-1;i++){if(o[c[i]]==null)o[c[i]]={};o=o[c[i]];}',
+' o[c[c.length-1]]=v;notify();return true;}',
+'var CN={sun:"晴天",rain:"下雨",snow:"下雪",storm:"雷雨",acid:"酸雨"};',
+'function invoke(a,n){n=Math.max(1,Math.min(40,n||1));var ok=true;',
+' if(CN[a]){S.weather=a;S.weatherCn=CN[a];S.lastAct="改天气："+CN[a];}',
+' else if(a==="sheep"||a==="wolf"||a==="human"||a==="orc"||a==="elf"||a==="dragon"){',
+'   S[a]+=n;S.pop+=n;S.lastAct="放"+n+"只"+({sheep:"羊",wolf:"狼",human:"人",orc:"兽人",elf:"精灵",dragon:"龙"})[a];',
+'   for(var i=0;i<n;i++)addBeast(a,Math.random()*.9+.05,Math.random()*.8+.1);}',
+' else if(a==="meteor"){S.fires+=1;S.pop=Math.max(0,S.pop-2);S.lastAct="陨石砸下";fires.push({x:.2+Math.random()*.6,y:.2+Math.random()*.6,t:40});}',
+' else if(a==="tornado"){S.fires+=1;S.lastAct="龙卷风";for(var i=0;i<12;i++)parts.push({x:Math.random(),y:Math.random(),t:30});}',
+' else if(a==="fire"||a==="lightning"){S.fires+=n;S.lastAct="放火/闪电";for(var i=0;i<n;i++)fires.push({x:Math.random(),y:Math.random(),t:35});}',
+' else if(a==="earthquake"){S.mountains+=n;S.lastAct="地震抬山";}',
+' else if(a==="mountain"){S.mountains+=n;S.lastAct="造山";}',
+' else if(a==="tree"){S.trees+=n;S.lastAct="种树";}',
+' else if(a==="house"){S.houses+=n;S.lastAct="建房";}',
+' else if(a==="war"){S.war=true;S.lastAct="开战";}',
+' else if(a==="peace"){S.war=false;S.lastAct="和平";}',
+' else if(a==="speed"){S.speed=Math.min(5,S.speed+1);S.lastAct="时间加速 ×"+S.speed;}',
+' else if(a==="pause"){S.speed=0;S.lastAct="暂停";}',
+' else if(a==="reset"){S.weather="sun";S.weatherCn="晴天";S.fires=0;S.war=false;S.speed=1;S.lastAct="世界重置";}',
+' else ok=false;',
+' notify();return {ok:ok,changed:ok,state:state()};}',
+'window.ZMWorld={state:state,read:read,write:write,invoke:invoke,on:function(cb){subs.push(cb)},reset:seed};',
+'function draw(){var W=C.width,H=C.height;',
+' X.fillStyle="#123524";X.fillRect(0,0,W,H);',
+' for(var i=0;i<26;i++){for(var j=0;j<14;j++){var n=(i*7+j*13)%11;',
+'  X.fillStyle=n<2?"#1c4a63":(n<4?"#3c6b39":(n===9?"#7a6a3c":"#2d5a34"));',
+'  X.fillRect(i*W/26,j*H/14,W/26+1,H/14+1);}}',
+' for(var i=0;i<S.mountains&&i<20;i++){X.fillStyle="#6d6350";',
+'  var mx=((i*97)%23+2)*W/26,my=((i*53)%9+2)*H/14;',
+'  X.beginPath();X.moveTo(mx,my+H/14);X.lineTo(mx+W/52,my-H/22);X.lineTo(mx+W/26,my+H/14);X.fill();}',
+' for(var i=0;i<S.trees&&i<30;i++){X.fillStyle="#2f7a3a";',
+'  X.fillRect(((i*61)%24+1)*W/26,((i*37)%11+1)*H/14,W/60,H/28);}',
+' for(var i=0;i<S.houses&&i<24;i++){X.fillStyle="#c9a06a";',
+'  X.fillRect(((i*43)%22+2)*W/26,((i*29)%10+2)*H/14,W/44,H/22);}',
+' var COL={sheep:"#eee6d2",wolf:"#7c8794",human:"#f0c27a",orc:"#8fbf6a",elf:"#9fd8e8",dragon:"#e06b52"};',
+' for(var i=0;i<beasts.length;i++){var b=beasts[i];X.fillStyle=COL[b.k]||"#fff";',
+'  X.fillRect(b.x*W,b.y*H,Math.max(3,W/160),Math.max(3,W/160));}',
+' for(var i=fires.length-1;i>=0;i--){var f=fires[i];X.fillStyle="rgba(255,110,50,.85)";',
+'  X.beginPath();X.arc(f.x*W,f.y*H,W/90,0,7);X.fill();f.t--;if(f.t<=0)fires.splice(i,1);}',
+' if(S.weather==="rain"||S.weather==="acid"||S.weather==="storm"){X.strokeStyle=S.weather==="acid"?"rgba(170,230,90,.55)":"rgba(170,205,235,.5)";',
+'  for(var i=0;i<60;i++){var rx=(i*137)%W,ry=((i*91)+S.tick*9)%H;X.beginPath();X.moveTo(rx,ry);X.lineTo(rx-3,ry+11);X.stroke();}}',
+' if(S.weather==="snow"){X.fillStyle="rgba(255,255,255,.7)";',
+'  for(var i=0;i<50;i++)X.fillRect((i*151)%W,((i*83)+S.tick*3)%H,2,2);}',
+' if(S.weather==="sun"){X.fillStyle="rgba(255,214,130,.9)";X.beginPath();X.arc(W*.88,H*.14,W/34,0,7);X.fill();}',
+' if(S.war){X.fillStyle="rgba(255,90,70,.10)";X.fillRect(0,0,W,H);}',
+' X.fillStyle="rgba(6,18,10,.72)";X.fillRect(0,0,W,H/13);',
+' X.fillStyle="#dff0dc";X.font=Math.max(10,Math.floor(W/58))+"px sans-serif";',
+' X.fillText("天气 "+S.weatherCn+"　人口 "+S.pop+"　羊 "+S.sheep+"　火 "+S.fires+"　速度 ×"+S.speed+"　"+S.lastAct,8,H/19);',
+' }',
+'var acc=0,last=0;function loop(t){var d=t-last;last=t;acc+=d;',
+' if(acc>700&&S.speed>0){acc=0;S.tick++;',
+'  if(S.tick%3===0)S.houses+=1;',
+'  if(S.tick%4===0&&S.war===false)S.pop+=1;',
+'  if(S.tick%5===0&&S.war)S.pop=Math.max(0,S.pop-1);',
+'  if(fires.length>0&&S.tick%2===0)S.fires=Math.min(99,S.fires+1);',
+'  for(var i=0;i<beasts.length;i++){var b=beasts[i];b.x+=b.vx*S.speed;b.y+=b.vy*S.speed;',
+'   if(b.x<.02||b.x>.98)b.vx*=-1;if(b.y<.08||b.y>.96)b.vy*=-1;}',
+'  notify();}',
+' draw();requestAnimationFrame(loop);}',
+'seed();requestAnimationFrame(loop);',
+'<\/script></body></html>'
+].join("\n");
+
+/* ============ 原生桥：浏览器预览时用本地模拟 ============ */
+(function(){
+  if (window.ZM && window.ZM.detect) return;              // 真机：原生桥已注入
+  try {                                                   // 被主界面内嵌时直接复用父页的桥，事件数据同源
+    if (window.parent && window.parent !== window &&
+        window.parent.ZM && window.parent.ZM.detect) { window.ZM = window.parent.ZM; return; }
+  } catch (e) {}
+  var EV=[], RULES=[
+    {id:"r_pop",when:"world",cond:"pop>80",act:"下一场雨",desc:"当人口超过 80，就下一场雨",enabled:true,builtin:true},
+    {id:"r_fire",when:"world",cond:"fires>=3",act:"天晴吧",desc:"当着火超过 3 处，就自动放晴",enabled:true,builtin:true},
+    {id:"r_tick",when:"timer",cond:"every=60",act:"放一群羊",desc:"每隔 60 秒，放一群羊",enabled:true,builtin:true}
+  ];
+  var MODS=[
+    {name:"芝麻锤 AI 事件模组",id:"zhima.ai.eventbox",version:"2.0.0",description:"中文指令→内部对象",folder:"zhima.ai.eventbox",enabled:true,builtin:true},
+    {name:"天气扩展包",id:"zhima.mods.weather",version:"1.0.0",description:"多几种天气",folder:"zhima.mods.weather",enabled:true,builtin:true},
+    {name:"生物扩展包",id:"zhima.mods.creatures",version:"1.0.0",description:"更多生物",folder:"zhima.mods.creatures",enabled:true,builtin:true}
+  ];
+  var TABLE={
+    rain:{id:"rain",hint:"下一场雨",kw:"下一场雨|下场雨|下雨|来场雨|降雨|雨天",target:"weather",value:"rain",mod:"zhima.ai.eventbox"},
+    sun:{id:"sun",hint:"天晴",kw:"天晴|放晴|停雨|出太阳|别下了",target:"weather",value:"sun",mod:"zhima.ai.eventbox"},
+    sheep:{id:"sheep",hint:"放一群羊",kw:"放.*羊|一群羊|羊",target:"spawn",value:"sheep",mod:"zhima.ai.eventbox"},
+    wolf:{id:"wolf",hint:"放几只狼",kw:"放.*狼|狼",target:"spawn",value:"wolf",mod:"zhima.ai.eventbox"},
+    meteor:{id:"meteor",hint:"扔个陨石",kw:"陨石|流星|砸一下|天降",target:"disaster",value:"meteor",mod:"zhima.ai.eventbox"},
+    tornado:{id:"tornado",hint:"来个龙卷风",kw:"龙卷风|旋风",target:"disaster",value:"tornado",mod:"zhima.ai.eventbox"},
+    war:{id:"war",hint:"让他们打起来",kw:"开战|打仗|战争|宣战",target:"civ",value:"war",mod:"zhima.ai.eventbox"},
+    peace:{id:"peace",hint:"别打了",kw:"和平|别打|停战",target:"civ",value:"peace",mod:"zhima.ai.eventbox"},
+    speed:{id:"speed",hint:"时间快一点",kw:"加速|快点|快一点|快进|时间.*快|快些",target:"time",value:"fast",mod:"zhima.ai.eventbox"},
+    pause:{id:"pause",hint:"暂停",kw:"暂停|停一下",target:"time",value:"pause",mod:"zhima.ai.eventbox"},
+    snow:{id:"snow",hint:"下雪",kw:"下雪|雪|冬天",target:"weather",value:"snow",mod:"zhima.mods.weather"},
+    lightning:{id:"lightning",hint:"打雷闪电",kw:"打雷|闪电|雷",target:"weather",value:"storm",mod:"zhima.mods.weather"},
+    human:{id:"human",hint:"造几个人",kw:"放.*人|造.*人|人类|村民",target:"spawn",value:"human",mod:"zhima.mods.creatures"},
+    orc:{id:"orc",hint:"放兽人",kw:"兽人|orc",target:"spawn",value:"orc",mod:"zhima.mods.creatures"},
+    elf:{id:"elf",hint:"放精灵",kw:"精灵|elf",target:"spawn",value:"elf",mod:"zhima.mods.creatures"},
+    dragon:{id:"dragon",hint:"放条龙",kw:"龙|dragon",target:"spawn",value:"dragon",mod:"zhima.mods.creatures"}
+  };
+  window.__mock={ev:EV,rules:RULES,mods:MODS,table:TABLE,mode:"builtin"};
+  function pub(type,name,data){var e={t:new Date().toTimeString().slice(0,8),type:type,name:name,data:data||{},seq:EV.length+1};
+    EV.push(e);while(EV.length>160)EV.shift();return e;}
+  window.ZM={
+    version:function(){return "2.0.0"},
+    detect:function(){return JSON.stringify({gameInstalled:false,gameVersion:"",pkg:"com.mkarpenko.worldbox",mode:window.__mock.mode,
+      eventRules:RULES.length,events:EV.length,mods:MODS.length,frameworkModsDir:"（预览）",nmlModsDir:"Android/data/com.mkarpenko.worldbox/files/mods",
+      melonModsDir:"MelonLoader/com.mkarpenko.worldbox/Mods",accessibility:false})},
+    mount:function(m){window.__mock.mode=m;pub("game","框架装载："+(m==="builtin"?"内置世界盒子":"原版游戏"),{mode:m})},
+    sources:function(){return "[]"}, mobileGuide:function(){return "（预览模式）"},pcGuide:function(){return "（预览模式）"},
+    openUrl:function(u){window.__mock.lastUrl=u},browserSearch:function(){},
+    events:function(){return JSON.stringify(EV)},rules:function(){return JSON.stringify(RULES)},
+    addRule:function(w,c,a,d){RULES.push({id:"u"+Date.now(),when:w,cond:c,act:a,desc:d||"当 "+c+" 就 "+a,enabled:true,builtin:false})},
+    delRule:function(id){},setRule:function(){},emit:function(t,d){pub(t,"手动事件："+t,JSON.parse(d||"{}"))},
+    replay:function(){return JSON.stringify(EV.filter(function(e){return e.type==="world"}))},
+    clearEvents:function(){EV.length=0;pub("system","事件记录已清空",{})},
+    eventTick:function(){},lastEvent:function(){return EV.length?JSON.stringify(EV[EV.length-1]):"{}"},
+    mods:function(){return JSON.stringify(MODS)},modToggle:function(f,on){MODS.forEach(function(m){if(m.folder===f)m.enabled=on})},
+    modRemove:function(){},modInstallJson:function(){},modInstallZipB64:function(){},
+    modTable:function(){var o={};for(var k in TABLE){var a=TABLE[k],m=MODS.filter(function(x){return x.id===a.mod})[0];
+      if(!m||m.enabled)o[k]=a;}return JSON.stringify(o)},
+    nmlModJson:function(){return "{}"},modsDir:function(){return "（预览）"},deliver:function(){},
+    openGame:function(){pub("game","（预览）已拉起真正的《世界盒子》",{})},
+    toast:function(){},cfg:function(){return "{}"}
+  };
+  pub("system","事件盒子已启动",{});
+})();
+
+/* ============ 框架宿主 ============ */
+var $=function(i){return document.getElementById(i)};
+var Fw={
+  win:null, table:{}, mods:[], mode:"builtin", seq:0, lastState:null, booted:false,
+  boot:function(){
+    var f=$("host"); f.srcdoc=WORLD_HTML;
+    Fw.win=f.contentWindow;
+    // srcdoc 装载后 contentWindow 会保持同一个对象，这里等一帧再绑定
+    setTimeout(function(){ Fw.win=f.contentWindow; Fw.refresh(); },420);
+    Fw.refresh();
+  },
+  refresh:function(){
+    try{Fw.table=JSON.parse(ZM.modTable())}catch(e){Fw.table={}}
+    try{Fw.mods=JSON.parse(ZM.mods())}catch(e){Fw.mods=[]}
+    try{var d=JSON.parse(ZM.detect());Fw.mode=d.mode||"builtin";
+      $("lGame").classList.toggle("on",!!d.gameInstalled);
+    }catch(e){}
+    $("modePill").textContent=Fw.mode==="builtin"?"内置世界运行中":"原版游戏已装载";
+    $("lWorld").classList.toggle("on",Fw.mode==="builtin");
+    Fw.renderMods(); Fw.renderQuick(); Fw.renderEvents();
+  },
+  renderMods:function(){
+    var h="";Fw.mods.forEach(function(m){
+      h+='<span class="mchip '+(m.enabled?"on":"")+'">'+(m.enabled?"● ":"○ ")+esc(m.name)+' <small style="opacity:.6">'+esc(m.version||"")+'</small></span>';
+    });
+    $("mods").innerHTML=h||'<span class="mchip">还没有模组包</span>';
+    $("modCount").textContent=Fw.mods.filter(function(m){return m.enabled}).length+" 个启用 / 共 "+Fw.mods.length+" 个";
+    $("lMod").classList.toggle("on",Fw.mods.some(function(m){return m.enabled}));
+  },
+  renderQuick:function(){
+    var q=["下一场雨","放一群羊","扔个陨石","天晴吧","时间快一点","来个龙卷风","放条龙"];
+    var h="";q.forEach(function(s){h+='<button data-q="'+esc(s)+'">'+esc(s)+'</button>'});
+    $("quick").innerHTML=h;
+    $("quick").querySelectorAll("button").forEach(function(b){
+      b.onclick=function(){$("inp").value=b.dataset.q;Fw.ai(b.dataset.q)};
+    });
+  },
+  /** 中文指令 → 查模组动作表 → 直接读写世界内部对象。 */
+  ai:function(text){
+    var cmd=(text||"").trim(); if(!cmd)return;
+    var parts=cmd.split(/再|然后|接着|之后|，|,|、|并且|还有|顺便/);
+    var done=[], miss=[], n=Fw.num(cmd);
+    for(var p=0;p<parts.length;p++){
+      var seg=parts[p].replace(/^(先|帮我|请|麻烦|来|给我|我要|想|要)/,"").trim();
+      if(!seg)continue;
+      var best=null,bl=0;
+      for(var k in Fw.table){
+        var a=Fw.table[k]; if(!a)continue;
+        try{var m=new RegExp(a.kw,"i").exec(seg);if(m&&(m[0].length>bl)){bl=m[0].length;best=a}}catch(e){}
+      }
+      if(!best){miss.push(seg);continue;}
+      var r=Fw.worldInvoke(best.id, Math.max(1,Math.min(40,n||1)));
+      if(r.ok)done.push(best.hint+(n>1?" ×"+n:""));else miss.push(seg);
+    }
+    var msg=done.length? "好，"+done.join("，")+"。已经改到世界内部了。" : "这句没匹配到启用的模组动作，去「模组包」页看看开关。";
+    if(miss.length)msg+="（没听懂："+miss.join("、")+"）";
+    reply(msg);
+    Fw.publish("cmd","听懂了：「"+cmd+"」→ "+(done.join("，")||"无动作"),{cmd:cmd,done:done});
+    ZM.deliver&&ZM.deliver(cmd);
+    $("inp").value="";
+    Fw.renderEvents();
+  },
+  num:function(s){
+    var m=s.match(/(\d+)\s*(只|个|群|头|次|下|座|棵|条)/);if(m)return Math.min(40,parseInt(m[1]));
+    if(/一群|一堆|好多|大量/.test(s))return 8;
+    if(/几只|几个|来点|一些/.test(s))return 3;
+    var cn={"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+    var mm=s.match(/([一二两三四五六七八九十]+)\s*(只|个|头|次|下|座|棵|条|群)/);
+    if(mm){var w=mm[1];if(w==="十")return 10;
+      var t=w.match(/([一二两三四五六七八九])十([一二三四五六七八九]?)/);
+      if(t)return cn[t[1]]*10+(t[2]?cn[t[2]]:0);
+      return cn[w]||1;}
+    return 1;
+  },
+  /** 关键：框架直接拿到 iframe 的 window，读写游戏内部对象。 */
+  worldInvoke:function(a,n){
+    try{
+      var w=$("host").contentWindow;
+      if(!w||!w.ZMWorld)return {ok:false};
+      return w.ZMWorld.invoke(a,n);
+    }catch(e){return {ok:false}}
+  },
+  worldRead:function(p){
+    try{var w=$("host").contentWindow;return w&&w.ZMWorld?w.ZMWorld.state():null}catch(e){return null}
+  },
+  worldWrite:function(p,v){
+    try{var w=$("host").contentWindow;return w&&w.ZMWorld?w.ZMWorld.write(p,v):false}catch(e){return false}
+  },
+  publish:function(type,name,data){
+    try{ZM.emit(type,JSON.stringify(data||{}))}catch(e){}
+  },
+  renderEvents:function(){
+    var a=[];try{a=JSON.parse(ZM.events())}catch(e){}
+    var h="";a.slice(-45).forEach(function(e){
+      var cls=e.type==="act"?"act":"";
+      h+='<div class="'+cls+'"><span class="t">'+esc(e.t||"")+'</span> '+esc(e.name||"")+'</div>';
+    });
+    $("ev").innerHTML=h||'<div style="color:#83735d">还没有事件</div>';
+    $("evCount").textContent=a.length+" 条";
+    $("lEvent").classList.toggle("on",a.length>0);
+  },
+  onEvent:function(e){
+    // Java 事件盒子推来的事件：动作类要让内置世界真正执行
+    if(e&&e.type==="act"&&e.data&&e.data.cmd){
+      Fw.ai(e.data.cmd);
+    }
+    Fw.renderEvents();
+  }
+};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function reply(t){$("replyTxt").textContent=t;$("reply").classList.add("show")}
+
+/* 世界状态变化 → 发事件 → 事件盒子的规则据此触发 */
+window.__zmWorldChanged=function(s){
+  Fw.lastState=s;
+  if(!Fw.booted){Fw.booted=true;$("statLine").textContent="同源装载成功 · 可直接读写内部对象";return;}
+  // 只在关键指标变化时发，避免每帧刷屏
+  var k=JSON.stringify([s.weather,s.pop,s.fires,s.war,s.speed,s.lastAct]);
+  if(k===Fw._lastKey)return;Fw._lastKey=k;
+  Fw.publish("world","世界状态变化",s);
+  $("seed").textContent="人口 "+s.pop+" · "+s.weatherCn;
+};
+window.__zmEvent=function(e){Fw.onEvent(e)};
+
+$("bSend").onclick=function(){Fw.ai($("inp").value)};
+$("inp").addEventListener("keydown",function(e){if(e.key==="Enter")Fw.ai($("inp").value)});
+$("bEmit").onclick=function(){Fw.publish("custom","手动测试事件",{from:"框架容器"});Fw.renderEvents();reply("已发一个测试事件，事件流里能看到。")};
+$("bState").onclick=function(){var s=Fw.worldRead("")||Fw.lastState;
+  reply("框架读到世界内部对象：天气 "+esc(s.weatherCn)+"、人口 "+s.pop+"、羊 "+s.sheep+"、火 "+s.fires+" 处。这是直接 read，不是截图猜的。")};
+$("bClear").onclick=function(){try{ZM.clearEvents()}catch(e){};Fw.renderEvents()};
+$("bBuiltin").onclick=function(){try{ZM.mount("builtin")}catch(e){};Fw.refresh();reply("已装载框架内置世界盒子，开箱即用、断网可玩。")};
+$("bOriginal").onclick=function(){try{ZM.mount("original");ZM.openGame()}catch(e){};Fw.refresh();
+  reply("已切换到真正的《世界盒子》。若没装正版，去「资源」页找官方安装包；按引导装了 NML 后，AI 指令能进到游戏进程内部。")};
+
+Fw.boot();
+setInterval(function(){Fw.renderEvents();try{ZM.eventTick()}catch(e){}},4000);
+window.__zmRefresh=function(){Fw.refresh()};
+</script>
+</body>
+</html>

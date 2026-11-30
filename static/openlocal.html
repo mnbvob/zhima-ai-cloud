@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fff8ef" />
+<title>芝麻锤 · 装好了，点这里打开</title>
+<style>
+  :root{
+    --bg:#fff8ef; --card:#fff; --ink:#241a10; --sub:#6b5b49; --line:#efe3d3;
+    --brand:#e2621c; --brand2:#ff8a3d; --ok:#1f9d55; --okbg:#eaf8ef;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Huawei Sans","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(900px 460px at 50% -160px,#ffe1bd 0%,rgba(255,225,189,0) 70%);
+    padding:0 0 46px;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:34px 20px 0}
+  .ok{display:inline-flex;align-items:center;gap:9px;background:var(--okbg);color:#146c3a;
+    border:1px solid #c9ecd6;padding:9px 16px;border-radius:999px;font-size:15px;font-weight:700}
+  .ok .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);
+    box-shadow:0 0 0 4px rgba(31,157,85,.16);animation:bp 2.2s ease-in-out infinite}
+  @keyframes bp{0%,100%{opacity:1}50%{opacity:.45}}
+  h1{font-size:34px;line-height:1.3;margin:26px 0 6px;font-weight:800;letter-spacing:.5px}
+  .big{font-size:21px;color:var(--brand);font-weight:800;margin:0 0 24px;line-height:1.5}
+
+  .go{display:flex;align-items:center;justify-content:center;width:100%;min-height:80px;border-radius:24px;
+    background:linear-gradient(160deg,var(--brand2),var(--brand));color:#fff;text-decoration:none;
+    font-size:22px;font-weight:800;letter-spacing:1px;
+    box-shadow:0 12px 28px rgba(226,98,28,.3),inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .15s ease}
+  .go:active{transform:scale(.975)}
+  .go small{display:block;font-size:13px;font-weight:600;opacity:.9;margin-top:4px;letter-spacing:0;word-break:break-all}
+
+  .note{margin:22px 0 0;font-size:16px;line-height:1.9;color:var(--sub);background:var(--card);
+    border:1px solid var(--line);border-radius:20px;padding:18px 20px}
+  .note b{color:var(--ink)}
+  .or{text-align:center;color:#a89a89;font-size:14px;margin:26px 0 12px}
+  .safe{display:flex;align-items:center;justify-content:center;width:100%;min-height:66px;
+    border-radius:20px;background:#fff;border:1px solid var(--line);color:var(--ink);
+    text-decoration:none;font-size:18px;font-weight:700}
+  .safe:active{background:#fff1e3}
+  .safe small{display:block;font-size:12px;font-weight:600;color:var(--sub);margin-top:3px}
+  .tip{margin-top:18px;font-size:14px;line-height:1.85;color:#a0896f;text-align:center}
+  .foot{text-align:center;font-size:13px;color:#a89a89;margin-top:28px;line-height:1.8}
+
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#171310;--card:#211b16;--ink:#f6ece0;--sub:#b8a794;--line:#39302a;--okbg:#16281d}
+    body{background-image:radial-gradient(900px 460px at 50% -160px,#4a2c14 0%,rgba(74,44,20,0) 70%)}
+    .safe,.note{background:#211b16}.ok{color:#7fe0a5;border-color:#2a5238}
+    .tip{color:#8f7f6a}
+  }
+  @media (max-width:360px){h1{font-size:29px}.go{font-size:20px;min-height:72px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="ok"><span class="dot"></span><span id="state">服务器已经装进这台手机了</span></div>
+
+  <h1>装好了</h1>
+  <p class="big">点一下，看看你手机里那份</p>
+
+  <a class="go" href="http://localhost:8899/">
+    <span>打开我手机里的服务器<small>http://localhost:8899</small></span>
+  </a>
+
+  <div class="note">
+    打开就是全中文，还能直接玩 <b>2048</b>。<br />
+    同一个 WiFi 下，别的手机或电脑用终端里那行 <b>http://172.16…:8899</b> 也能打开。
+  </div>
+
+  <div class="or">—— 万一上面那个打不开 ——</div>
+
+  <a class="safe" href="https://ad9da764a473a4c5a.app.workbuddy.host/?sharecode=HH4O5D5TPU">
+    <span>直接用完整版<small>云上那份一直是开着的 · 这个一定能打开 · 聊天 AI 游戏功能全</small></span>
+  </a>
+
+  <div class="tip">
+    打不开不是出错，是简云把容器端口藏起来了，<b>不用去翻设置</b>。<br />
+    点上面这个完整的就行，功能还更多。手机里那份停了也无所谓，<b>云上的不会断</b>。
+  </div>
+
+  <a href="https://ad9da764a473a4c5a.app.workbuddy.host/logs.html?sharecode=HH4O5D5TPU" style="display:block;text-align:center;margin-top:18px;color:var(--brand);font-size:15px;font-weight:700;text-decoration:none">查看网站日志（中文 · 不用登录）→</a>
+  <div class="foot">不用注册 · 不用登录 · 不用懂英文<br />剩下的都交给我</div>
+
+</div>
+<script>
+  (function(){
+    var el=document.getElementById('state');
+    try{
+      fetch('https://ad9da764a473a4c5a.app.workbuddy.host/health?sharecode=HH4O5D5TPU',{cache:'no-store'})
+        .then(function(r){return r.json()})
+        .then(function(d){ if(!d||d.app!=='ok') el.textContent='云上那份正在自动修，稍等一下'; })
+        .catch(function(){});
+    }catch(e){}
+  })();
+</script>
+</body>
+</html>
